@@ -1,6 +1,5 @@
 app:
-  # `forge register` writes the real id here.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/f7983450-6890-4065-b990-dfe309720f47
   runtime:
     name: nodejs24.x
     memoryMB: 1024
@@ -69,5 +68,4 @@ permissions:
   external:
     fetch:
       backend:
-        # Approved crops and instructions go to Claude, and nowhere else.
-        - api.anthropic.com
+        - address: api.anthropic.com

@@ -11,7 +11,7 @@ Last updated 21 December 2026.
 | Accessibility | All 11 screens pass axe (WCAG 2.2 AA rules) in the local preview. Not tested with a real screen reader. |
 | Quick and full export | Tested; quick download checked in the preview |
 | Pi agent and Claude API | Request format and validation tested against a stub. The live API was reached with an invalid key, which it rejected as expected. **No real screenshot has been analysed yet.** |
-| Forge manifest and backend bundle | Manifest matches Atlassian's published schema and the bundle loads. **`forge lint`, deploy and install have not been run**; they need an Atlassian login. |
+| Forge manifest and backend bundle | Registered and deployed to the development environment on 21 December. `forge lint` reports no issues. **Not installed on a site yet, so nothing has run inside Jira or Confluence.** |
 
 ## Not implemented
 

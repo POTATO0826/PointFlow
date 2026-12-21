@@ -22,7 +22,7 @@ export function previewHost() {
   const app = createApp({
     kv: memoryKv(), client: atlassian, provider: () => simulatedProvider, dailyLimit: 1000,
     clock: { now: () => new Date(), id: () => crypto.randomUUID() },
-    push: async (job) => void setTimeout(() => void app.work(job), 1800),
+    push: async (job) => void setTimeout(() => void app.work(job), Number(new URLSearchParams(location.search).get('wait') ?? 1.8) * 1000),
   });
   Object.assign(window, { pointflowPreview: { atlassian } });
   const page = new URLSearchParams(location.search).get('from') === 'confluence';

@@ -13,7 +13,7 @@ export function Docs() {
   const [terms, setTerms] = useState((docs?.terms ?? r.state.analysis.result?.documentationQueries ?? []).join(', '));
   const [busy, setBusy] = useState(false);
 
-  if (docs?.status === 'queued' || docs?.status === 'running') return <Waiting title={`Comparing ${plural(docs.passages.length, 'passage')}.`} since={docs.startedAt} />;
+  if (docs?.status === 'queued' || docs?.status === 'running') return <Waiting title={`Comparing ${plural(docs.passages.length, 'passage')}.`} since={docs.startedAt} round={r} />;
 
   const search = async () => {
     setBusy(true);

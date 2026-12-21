@@ -60,9 +60,9 @@ function build() {
 
 /**
  * Decorative: a pointing hand in freefall. Fills its nearest positioned ancestor and centres the
- * figure on its own slot, so the air rushes past the whole screen. `working` dives harder.
+ * figure on its own slot, so the air rushes past the whole screen.
  */
-export function Constellation({ working = false }: { working?: boolean }) {
+export function Constellation() {
   const slot = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -70,7 +70,6 @@ export function Constellation({ working = false }: { working?: boolean }) {
     const ctx = canvas.getContext('2d')!;
     const { divers, gusts } = build();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const speed = working ? 1.6 : 1;
     const wind = { x: -Math.cos(DIVE), y: -Math.sin(DIVE) }; // the air moves against the dive
     let frame = 0;
     let began = 0;
@@ -120,17 +119,17 @@ export function Constellation({ working = false }: { working?: boolean }) {
       const reach = Math.hypot(w, h) * 1.15;
       for (const g of gusts) {
         const near = 0.25 + g.depth;
-        const pass = (g.along + (still ? 0 : t * near * 0.62 * speed)) % 1;
+        const pass = (g.along + (still ? 0 : t * near * 0.62)) % 1;
         const along = (pass - 0.5) * reach;
         const across = g.across * reach;
         const x = w / 2 + wind.x * along - wind.y * across;
         const y = h / 2 + wind.y * along + wind.x * across;
-        const quiet = working || w < 780 ? 0.5 : 0.22 + 0.78 * Math.min(1, Math.max(0, (x / w - 0.35) * 3)); // calmer behind the text
-        triangle(g.color, (0.22 + g.depth * 0.6) * quiet, x, y, 1.6 + g.depth * 3.4, g.turn, still ? 1 : near * near * 7 * speed);
+        const quiet = w < 780 ? 0.5 : 0.22 + 0.78 * Math.min(1, Math.max(0, (x / w - 0.35) * 3)); // calmer behind the text
+        triangle(g.color, (0.22 + g.depth * 0.6) * quiet, x, y, 1.6 + g.depth * 3.4, g.turn, still ? 1 : near * near * 7);
       }
 
       // Once formed, the hand stays put. A pulse runs down the arm and lands as a click at the fingertip.
-      const beat = still || t < 2.6 ? -1 : ((t - 2.6) * speed) % 3.4;
+      const beat = still || t < 2.6 ? -1 : (t - 2.6) % 3.4;
       const front = beat < 0 ? -9 : -1 + beat * 1.25;
       const click = (beat - 1.18) / 1.3;
       if (click > 0 && click < 1) {
@@ -152,7 +151,7 @@ export function Constellation({ working = false }: { working?: boolean }) {
         const join = Math.min(1, Math.max(0, t / 1.6 - p.delay));
         const away = (1 - join) ** 3;
         const slack = Math.max(0, -0.42 - p.u); // the hand is rigid, only the arm flutters
-        const flap = still ? 0 : Math.sin(t * 9 * speed + p.u * 16 + p.phase * 0.35) * 0.04 * slack * speed;
+        const flap = still ? 0 : Math.sin(t * 9 + p.u * 16 + p.phase * 0.35) * 0.04 * slack;
         const v0 = p.v + flap;
         const z0 = p.z + flap * 1.8;
         const v = v0 * cr - z0 * sr;
@@ -173,7 +172,7 @@ export function Constellation({ working = false }: { working?: boolean }) {
         }
         if (p.shed && !still && join === 1) {
           // Torn off by the wind, gone, then back in formation.
-          const life = (t * p.shed * speed + p.phase) % 1.6;
+          const life = (t * p.shed + p.phase) % 1.6;
           if (life < 1) {
             const drift = life * life * side * 0.62;
             x += wind.x * drift + Math.sin(life * 9 + p.phase) * life * 9;
@@ -206,7 +205,7 @@ export function Constellation({ working = false }: { working?: boolean }) {
       cancelAnimationFrame(frame);
       resized.disconnect();
     };
-  }, [working]);
+  }, []);
   return (
     <div ref={slot} className="constellation" aria-hidden="true">
       <canvas ref={ref} />

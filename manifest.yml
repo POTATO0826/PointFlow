@@ -23,6 +23,15 @@ modules:
       viewportSize: max
       resolver:
         function: resolver
+  # A visible way in: the action above sits inside the issue's more actions menu.
+  jira:issueContext:
+    - key: pointflow-jira-section
+      title: PointFlow
+      label: Open PointFlow
+      description: Mark a screenshot and turn it into a Jira issue
+      resource: main
+      resolver:
+        function: resolver
   confluence:contentAction:
     - key: pointflow-confluence
       title: Open PointFlow

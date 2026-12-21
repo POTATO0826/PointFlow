@@ -229,3 +229,9 @@ button.note:hover .pin { background: var(--white); }
 }
 @media (pointer: coarse) { .link, .options button, .shots .shot, .drop button, .icon { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+/* The section on a Jira issue, sized by its content. */
+html.small, .small body, .small #root { height: auto; }
+.launcher { display: grid; justify-items: start; gap: 14px; padding: 16px; }
+.launcher p { display: flex; align-items: center; gap: 10px; }
+.launcher svg { flex: none; }

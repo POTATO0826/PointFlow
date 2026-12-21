@@ -46,7 +46,7 @@ forge install --product confluence
 | `AI_DAILY_LIMIT` | Analyses per day across the installation. Defaults to 100. |
 | `AI_PROVIDER` | Set to `simulated` to run without a model. Results are labelled as simulated. |
 
-Then open a Jira issue and choose PointFlow from the issue's app actions, or open it from a Confluence page's menu.
+Then open a Jira issue and expand **PointFlow** in the details on the right, or choose **Open PointFlow** from the issue's ••• menu. On a Confluence page, use the page's ••• menu.
 
 ## How it is built
 

@@ -29,6 +29,8 @@ export function previewHost() {
   return {
     preview: true,
     open: (url: string) => console.info('Would open', url),
+    launcher: async () => new URLSearchParams(location.search).has('launcher'),
+    openFull: async () => location.assign('/'),
     context: async () => ({ product: page ? ('confluence' as const) : ('jira' as const), contentId: page ? '81' : 'SUP-7', siteUrl: 'https://example.atlassian.net' }),
     async invoke(name: string, payload: Record<string, unknown>) {
       try {

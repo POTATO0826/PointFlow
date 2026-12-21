@@ -21,6 +21,10 @@ npm run typecheck
 
 The local preview runs the real services against a fictional, in-memory Jira and Confluence with a simulated agent. It says so on screen and is left out of production builds.
 
+## Watching a live website
+
+**Watch a live website** asks the browser to share a tab, and shows it inside PointFlow as it changes. Drag across it to freeze that moment and mark it. The video stays in the browser and is never recorded. Only the frozen pictures you submit are sent. Sharing ends when you stop it or go to the next step.
+
 ## A website to test with
 
 [examples/kelpline](examples/kelpline) is a small working website for a made-up company, with six problems planted in it. Open `guide.html` in a browser for seven tests: what to mark, what to type and what PointFlow should find. The screenshots are ready to use.

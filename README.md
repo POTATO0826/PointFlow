@@ -1,3 +1,59 @@
 # PointFlow
 
-From visual evidence to actionable work. A Forge app for Jira and Confluence. Work in progress; see `docs/STATUS.md` for what is implemented and tested.
+From visual evidence to actionable work.
+
+PointFlow is an Atlassian Forge app. Open it on a Jira issue or a Confluence page, mark regions on a screenshot, and say what you need. An AI agent reads the marked regions, then PointFlow drafts a Jira issue, finds Confluence passages the evidence contradicts, and exports everything as an Open Knowledge Format bundle that another person or agent can continue from.
+
+Nothing is created in Jira without your confirmation, and Confluence pages are never edited.
+
+Read [docs/STATUS.md](docs/STATUS.md) for what has and has not been tested.
+
+## Try it locally
+
+Needs Node 22.19 or later. No Atlassian account or AI key is required.
+
+```sh
+npm run setup
+npm run dev        # http://localhost:5178, add ?from=confluence for the page entry point
+npm test
+npm run typecheck
+```
+
+The local preview runs the real services against a fictional, in-memory Jira and Confluence with a simulated agent. It says so on screen and is left out of production builds.
+
+## Install on an Atlassian site
+
+You need a site with Jira (and Confluence for documentation checks), and an [Atlassian API token](https://id.atlassian.com/manage-profile/security/api-tokens).
+
+```sh
+npm install -g @forge/cli
+forge login
+npm run setup
+forge register PointFlow          # writes your app id into manifest.yml
+npm run build
+forge variables set --encrypt ANTHROPIC_API_KEY
+forge deploy
+forge install --product jira
+forge install --product confluence
+```
+
+`forge variables set` prompts for the value. Do not put the key in a file or on the command line.
+
+| Variable | Purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Required for analysis. Usage is billed to its owner. |
+| `AI_MODEL` | Defaults to `claude-opus-5-5`. |
+| `AI_DAILY_LIMIT` | Analyses per day across the installation. Defaults to 100. |
+| `AI_PROVIDER` | Set to `simulated` to run without a model. Results are labelled as simulated. |
+
+Then open a Jira issue and choose PointFlow from the issue's app actions, or open it from a Confluence page's menu.
+
+## How it is built
+
+- `src/shared`: schemas, draft rules and validation used by both sides
+- `src/services`: evidence, tasks, Jira, Confluence, agent jobs and export, with no Forge imports
+- `src/agent`: the Pi agent runtime and its prompts
+- `src/forge`, `src/index.ts`: Forge storage, queue and API adapters
+- `static/app`: the React interface
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

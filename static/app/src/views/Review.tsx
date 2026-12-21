@@ -88,7 +88,7 @@ export function Review() {
           </div>
         )}
 
-        <div className="stack">
+        <div className="stack send">
           {s.task && s.relation !== 'initial' && <p className="muted">Instructions and findings from this task's earlier rounds are included.</p>}
           <p className="muted">{ai?.ready && (ai.simulated ? 'Simulation is on, so no AI model will be used.' : `Goes to ${ai.name.replace('pi/', '')} through the Pi agent, and is stored with this task.`)}</p>
           <div className="row">

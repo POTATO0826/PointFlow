@@ -72,6 +72,7 @@ export function Evidence() {
           ))}
           <button className="link" onClick={() => input.current?.click()}>Add screenshot</button>
           {attachments.slice(0, 3).map((a) => <button key={a.id} className="link muted" onClick={() => useAttachment(a)}>Add {a.name}</button>)}
+          {s.activeImage && <button className="link" onClick={() => s.mark({ x: 0, y: 0, w: 1, h: 1 })}>Mark whole screenshot</button>}
           {picker}
         </div>
         {s.activeImage ? <Stage /> : (

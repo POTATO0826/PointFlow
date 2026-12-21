@@ -89,7 +89,7 @@ export function Stage() {
 
   if (!bitmap) return null;
   const pct = (r: Region) => ({ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` });
-  const anchor = [...selection].reverse().map((n) => markers.find((m) => m.number === n)).find(Boolean);
+  const selected = markers.filter((m) => selection.includes(m.number)).map((m) => m.region);
 
   return (
     <div className="stage-fit" ref={fit}>
@@ -120,13 +120,13 @@ export function Stage() {
           );
         })}
         {drag && drag.region.w > 0 && <div className="region drawing" style={pct(drag.region)} />}
-        {composerOpen && selection.length > 0 && <Composer key={selection.join()} anchor={anchor?.region} size={size} />}
+        {composerOpen && selection.length > 0 && <Composer key={selection.join()} regions={selected} size={size} />}
       </div>
     </div>
   );
 }
 
-function Composer({ anchor, size }: { anchor?: Region; size: { w: number; h: number } }) {
+function Composer({ regions, size }: { regions: Region[]; size: { w: number; h: number } }) {
   const { draft, selection, setDraft, select, removeSelected } = useStore();
   const box = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
@@ -136,16 +136,18 @@ function Composer({ anchor, size }: { anchor?: Region; size: { w: number; h: num
   const group = draft.groups.find((g) => sameMarkers(g.markers, selection));
 
   useLayoutEffect(() => {
-    const r = anchor ?? { x: 0.5, y: 0.3, w: 0, h: 0 };
     const { offsetWidth: w, offsetHeight: h } = box.current!;
-    const below = (r.y + r.h) * size.h + 12;
-    const beside = (r.x + r.w) * size.w + 12;
-    // Below the region if it fits, then beside it, then above: never on top of the evidence it describes.
-    if (below + h <= size.h) setAt({ left: Math.max(0, Math.min(r.x * size.w, size.w - w)), top: below });
-    else if (beside + w <= size.w) setAt({ left: beside, top: Math.max(0, Math.min(r.y * size.h, size.h - h)) });
-    else if (r.x * size.w - w - 12 >= 0) setAt({ left: r.x * size.w - w - 12, top: Math.max(0, Math.min(r.y * size.h, size.h - h)) });
-    else setAt({ left: Math.max(0, Math.min(r.x * size.w, size.w - w)), top: Math.max(0, r.y * size.h - h - 36) });
-  }, [anchor, size, shared.length]);
+    const rects = regions.map((r) => ({ l: r.x * size.w, t: r.y * size.h - 28, r: (r.x + r.w) * size.w, b: (r.y + r.h) * size.h }));
+    if (!rects.length) return setAt({ left: Math.max(0, (size.w - w) / 2), top: Math.max(0, (size.h - h) / 2) });
+    // Try each side of every selected region and keep the spot that hides the least of the evidence.
+    const spots = [...rects].reverse().flatMap((r) => [[r.l, r.b + 12], [r.r + 12, r.t], [r.l - w - 12, r.t], [r.l, r.t - h - 12]]);
+    const hidden = (x: number, y: number) =>
+      rects.reduce((sum, r) => sum + Math.max(0, Math.min(x + w, r.r) - Math.max(x, r.l)) * Math.max(0, Math.min(y + h, r.b) - Math.max(y, r.t)), 0);
+    const [left, top] = spots
+      .map(([x, y]) => [Math.max(0, Math.min(x, size.w - w)), Math.max(0, Math.min(y, size.h - h))])
+      .reduce((best, spot) => (hidden(spot[0], spot[1]) < hidden(best[0], best[1]) ? spot : best));
+    setAt({ left, top });
+  }, [regions.map((r) => Object.values(r).join()).join(';'), size, shared.length]);
 
   const save = () => {
     if (text.trim()) setDraft((d) => addInstruction(d, crypto.randomUUID(), text, selection));

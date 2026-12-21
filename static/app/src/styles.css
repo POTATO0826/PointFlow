@@ -74,6 +74,7 @@ ul, ol { list-style: none; padding: 0; }
 .stage canvas { width: 100%; height: 100%; display: block; }
 .region { position: absolute; pointer-events: none; border: 2px solid var(--saffron); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
 .region.silent { border-style: dashed; }
+.tag { z-index: 1; }
 .region.on { border-width: 3px; border-style: solid; }
 .region.drawing { border-color: var(--white); }
 .tag { pointer-events: auto; position: absolute; left: -3px; bottom: 100%; min-width: 26px; height: 26px; padding: 0 7px; background: #000; color: var(--saffron); font-weight: 600; font-size: 15px; line-height: 26px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -92,6 +93,9 @@ ul, ol { list-style: none; padding: 0; }
 .side-foot { display: grid; gap: 12px; justify-items: start; }
 .icon { width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--ash); }
 .icon:hover { color: var(--white); }
+
+/* Keeps Submit in reach however long the review is. */
+.send { position: sticky; bottom: 0; background: var(--void); padding: 18px 0 24px; z-index: 2; }
 
 /* Two-column pages */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 60px 72px; align-items: start; }
@@ -140,6 +144,7 @@ ul, ol { list-style: none; padding: 0; }
   .nav { flex-wrap: wrap; gap: 12px 24px; padding: 18px 24px; }
   .nav-context { flex-basis: 40%; }
   .workspace { grid-template-columns: minmax(0, 1fr) 300px; }
+  .band { padding-inline: 24px; }
   .stage-col { padding-left: 24px; }
   .side { padding: 0 24px 24px 24px; }
   .wrap { padding: 24px 24px 72px; }

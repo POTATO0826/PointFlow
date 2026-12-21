@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { Constellation } from '../components/Constellation';
 import { Stage } from '../components/Stage';
-import { Actions, Crop, Pin, plural } from '../components/ui';
+import { Actions, Crop, Pin, plural, SweepLink } from '../components/ui';
 import { fromAttachment, useStore } from '../lib/store';
 
 const relationText = { initial: '', follow_up: 'Follow-up to', correction: 'Correcting', restoration: 'Restoring from' };
@@ -43,12 +43,10 @@ export function Evidence() {
         <h1 className="display">Point at<br />the problem.</h1>
         <div className="sky-foot">
           <p className="prose">Mark what matters on a screenshot and say what you need. PointFlow drafts the Jira issue, finds the documentation that is out of date, and packs it up for the next person or agent.</p>
-          <div className="stack">
-            <button className="primary" onClick={() => input.current?.click()}>Choose a screenshot</button>
-            <div className="sources">
-              <span className="muted">{attachments.length ? `Attached to this ${host?.product === 'jira' ? 'issue' : 'page'}:` : 'Or drop or paste one here.'}</span>
-              {attachments.slice(0, 5).map((a) => <button key={a.id} className="link" onClick={() => useAttachment(a)}>{a.name}</button>)}
-            </div>
+          <button className="primary" onClick={() => input.current?.click()}>Choose a screenshot</button>
+          <div className="stack from">
+            <p className="muted">{attachments.length ? `Or start with one from this ${host?.product === 'jira' ? 'issue' : 'page'}` : 'Or drop or paste one here.'}</p>
+            {attachments.slice(0, 3).map((a) => <SweepLink key={a.id} onClick={() => useAttachment(a)}><span className="name">{a.name}</span></SweepLink>)}
           </div>
         </div>
         {picker}

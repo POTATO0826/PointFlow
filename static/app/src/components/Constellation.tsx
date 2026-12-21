@@ -129,6 +129,25 @@ export function Constellation({ working = false }: { working?: boolean }) {
         triangle(g.color, (0.22 + g.depth * 0.6) * quiet, x, y, 1.6 + g.depth * 3.4, g.turn, still ? 1 : near * near * 7 * speed);
       }
 
+      // Once formed, the hand stays put. A pulse runs down the arm and lands as a click at the fingertip.
+      const beat = still || t < 2.6 ? -1 : ((t - 2.6) * speed) % 3.4;
+      const front = beat < 0 ? -9 : -1 + beat * 1.25;
+      const click = (beat - 1.18) / 1.3;
+      if (click > 0 && click < 1) {
+        const [tu, tv] = [0.485, 0.086];
+        const tx = cx + side * (tu * ch - tv * sh);
+        const ty = cy + side * (tu * sh + tv * ch);
+        for (const [lag, count] of [[0, 34], [0.22, 22]]) {
+          const k = (click - lag) / (1 - lag);
+          if (k <= 0) continue;
+          const radius = side * (0.05 + 0.15 * (1 - (1 - k) ** 3));
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2 + lag;
+            triangle(i % COLORS.length, (1 - k) * 0.95, tx + Math.cos(a) * radius, ty + Math.sin(a) * radius, 3.6 * (1 - k * 0.5), a + t, 0);
+          }
+        }
+      }
+
       for (const p of divers) {
         const join = Math.min(1, Math.max(0, t / 1.6 - p.delay));
         const away = (1 - join) ** 3;
@@ -144,6 +163,9 @@ export function Constellation({ working = false }: { working?: boolean }) {
         let x = cx + side * (u * ch - v * sh) * scale;
         let y = cy + side * (u * sh + v * ch) * scale;
         let alpha = p.alpha * (0.72 + z * 1.6);
+        const lit = beat < 0 ? 0 : Math.exp(-(((p.u - front) / 0.1) ** 2));
+        const swell = still ? 1 : 1 + 0.14 * Math.sin(t * 2.2 + p.phase) + lit * 0.9;
+        alpha += lit * 0.6;
         let stretch = 0.15 + slack * 0.7 + away * 5;
         if (away) {
           x += side * (wind.x * p.far - wind.y * p.side) * away;
@@ -160,7 +182,7 @@ export function Constellation({ working = false }: { working?: boolean }) {
             stretch += life * 3.2;
           } else alpha *= (life - 1) / 0.6;
         }
-        triangle(p.color, Math.min(1, alpha), x, y, p.size * scale, p.turn + (still ? 0 : t * p.spin), stretch);
+        triangle(p.color, Math.min(1, alpha), x, y, p.size * scale * swell, p.turn + (still ? 0 : t * p.spin), stretch);
       }
 
       ctx.lineWidth = 1;

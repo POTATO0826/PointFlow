@@ -1,6 +1,6 @@
 import type { JiraDraft, Operation } from '@core/shared/schema';
 import { useEffect, useState } from 'react';
-import { Actions, Check, Crop, Pin } from '../components/ui';
+import { Actions, Check, Crop, OutLink, Pin } from '../components/ui';
 import { call, openLink } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
 
@@ -65,7 +65,7 @@ export function Jira() {
         </div>
         <Actions>
           {stuck && made && <button className="link" disabled={busy} onClick={() => void run(() => call('retryExtras', ids))}>Retry what failed</button>}
-          {made && <button className="link" onClick={() => void openLink(create.externalUrl!)}>Open {create.externalKey}</button>}
+          {made && <OutLink onClick={() => void openLink(create.externalUrl!)}>Open {create.externalKey}</OutLink>}
           {made ? <button className="primary" onClick={() => s.go(r.round.outputs.includes('confluence') ? 'docs' : 'handoff')}>{r.round.outputs.includes('confluence') ? 'Check documentation' : 'Hand off'}</button>
             : create.retryAllowed ? <button className="primary" disabled={busy || !draft} onClick={() => void run(() => call('createIssue', { ...ids, draft }))}>Create the issue</button>
             : <button className="primary" disabled={busy} onClick={() => void run(() => call('checkOperation', { ...ids, operationId: create.id }))}>{busy ? 'Checking' : 'Check Jira'}</button>}

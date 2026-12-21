@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Actions, Choice, markerList, plural } from '../components/ui';
+import { Actions, Choice, OutLink, markerList, plural } from '../components/ui';
 import { call, openLink } from '../lib/api';
 import { wordDiff } from '../lib/diff';
 import { useRound, useStore } from '../lib/store';
@@ -48,7 +48,7 @@ export function Docs() {
               <div className="row">
                 <h2>{page.title}</h2>
                 <span className="muted">Version {page.version}</span>
-                {page.url && <button type="button" className="link" onClick={() => void openLink(page.url)}>Open page</button>}
+                {page.url && <OutLink onClick={() => void openLink(page.url)}>Open page</OutLink>}
               </div>
               <p className="revision">{wordDiff(x.original, x.replacement).map((d, i) => { const T = TAG[d.kind]; return <T key={i}>{d.text}</T>; })}</p>
               <p className="prose">{x.reason}{x.markers.length > 0 && ` Based on ${markerList(x.markers).toLowerCase()}.`}</p>

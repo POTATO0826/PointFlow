@@ -31,6 +31,24 @@ export const Check = ({ children, type = 'checkbox', ...input }: { children: Rea
   </label>
 );
 
+/*
+ * Link motion adapted from Skiper UI "Skiper 40 Animated Link" by @gurvinder-singh02
+ * (https://skiper-ui.com, https://gxuri.me), itself inspired by cursor.com. Free version, used with attribution.
+ */
+const Arrow = () => (
+  <svg className="arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M1 9.2 9.3.8m0 0v8.4m0-8.4H1" />
+  </svg>
+);
+/** Leaves PointFlow for Jira or Confluence. */
+export const OutLink = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <button type="button" className="link out" onClick={onClick}>{children}<Arrow /></button>
+);
+/** A starting point on the main page. The fill slides across as you reach for it. */
+export const SweepLink = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <button type="button" className="sweep" onClick={onClick}>{children}<Arrow /></button>
+);
+
 /** One of a few answers. The chosen one carries a tick, so colour is not the only sign. */
 export const Choice = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
   <button type="button" aria-pressed={on} onClick={onClick}>{on && <Tick size={16} aria-hidden="true" />}{children}</button>

@@ -57,3 +57,7 @@ Then open a Jira issue and choose PointFlow from the issue's app actions, or ope
 - `static/app`: the React interface
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Credits
+
+Link hover effects are adapted from [Skiper UI](https://skiper-ui.com), Skiper 40 Animated Link by [@gurvinder-singh02](https://gxuri.me). The interface typeface is [Inter](https://rsms.me/inter/).

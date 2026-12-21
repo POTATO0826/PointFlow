@@ -1,7 +1,7 @@
 import { handoffStatus } from '@core/services/exportService';
 import type { ExportBundle, ExportMode } from '@core/shared/schema';
 import { strToU8, zipSync } from 'fflate';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Actions, Check } from '../components/ui';
 import { call } from '../lib/api';
 import { useStore } from '../lib/store';
@@ -33,6 +33,9 @@ export function Handoff() {
   const [screenshots, setScreenshots] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  // Kept so the file can be saved with a direct click if the browser drops the first download.
+  const [file, setFile] = useState<{ url: string; name: string } | null>(null);
+  useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const { task, rounds } = s.task!;
   const shown = mode === 'full' ? rounds : rounds.slice(-1);
   const status = handoffStatus(shown);
@@ -41,16 +44,21 @@ export function Handoff() {
   const run = async (use: (b: ExportBundle) => Promise<string>) => {
     setBusy(true);
     setDone(null);
+    setFile(null);
     const message = await s.attempt(async () => use(await call('exportTask', { taskId: task.id, mode, screenshots, siteUrl: s.host?.siteUrl })));
     setDone(message ?? null);
     void s.refresh().catch(() => {});
     setBusy(false);
   };
   const download = () => run(async (b) => {
-    const url = URL.createObjectURL(await zip(b));
-    Object.assign(document.createElement('a'), { href: url, download: `${b.name}.zip` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return `Exported ${b.name}.zip`;
+    const ready = { url: URL.createObjectURL(await zip(b)), name: `${b.name}.zip` };
+    setFile(ready);
+    const link = Object.assign(document.createElement('a'), { href: ready.url, download: ready.name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // The page is never told whether the browser kept the file.
+    return `${ready.name} is ready. Not in your downloads? Save it again.`;
   });
   // One paste-able document: the handoff first, then everything it refers to.
   const copyText = () => run(async (b) => {
@@ -85,6 +93,7 @@ export function Handoff() {
         </div>
       </div>
       <Actions note={done ?? 'A snapshot. It will not follow later changes in Jira or Confluence.'}>
+        {file && <a className="link" href={file.url} download={file.name}>Save again</a>}
         <button className="link" disabled={busy} onClick={() => void copyText()}>Copy as text</button>
         <button className="primary" disabled={busy} onClick={() => void download()}>{busy ? 'Preparing' : 'Download bundle'}</button>
       </Actions>

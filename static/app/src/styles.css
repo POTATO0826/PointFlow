@@ -129,10 +129,16 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .stage-fit { position: relative; min-height: 0; display: grid; place-items: start; }
 .stage { position: relative; touch-action: none; user-select: none; cursor: crosshair; }
 .stage canvas { width: 100%; height: 100%; display: block; }
-.live { position: absolute; inset: 0; container-type: size; }
+.app.app.app:has(.watch) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.app:has(.watch) > :is(.top, .drop) { display: none; }
+.watch { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0 8px 8px; }
+.watch-bar { display: flex; align-items: center; gap: 2px 20px; flex-wrap: wrap; padding: 8px; }
+.watch-bar h1 { font-size: 15px; line-height: 20px; }
+.watch-bar p { margin-inline-end: auto; }
+.live { min-height: 0; container-type: size; display: grid; place-items: center; }
 .live-frame { position: relative; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); cursor: crosshair; touch-action: none; user-select: none; }
 .live-frame video { width: 100%; height: 100%; display: block; }
-.shots .now::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); margin-right: 8px; }
+.watch-bar h1::before, .now::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); margin-right: 8px; }
 .region { position: absolute; pointer-events: none; border: 2px solid var(--saffron); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
 .region.silent { border-style: dashed; }
 .region.on { outline: 3px solid var(--white); outline-offset: 1px; z-index: 1; }

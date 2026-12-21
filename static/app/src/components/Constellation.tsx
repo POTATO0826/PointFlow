@@ -4,8 +4,6 @@ import { air, along, COLORS, DIVE, rng, swarm, WIND } from './swarm';
 
 const CENTRE = [52, 52];
 const FOCAL = 1.7;
-/** How far the hand turns down and up to follow the mouse. Any further and it would cover the text. */
-const REACH = [-0.35, 0.85];
 const IDLE = 4000;
 
 /** `u` runs along the dive with the tip positive, `v` across it, `z` towards the viewer. */
@@ -44,8 +42,8 @@ function build() {
 
 /**
  * Decorative: a pointing hand in freefall. Fills its nearest positioned ancestor and centres the
- * figure on its own slot, so the air rushes past the whole screen. It floats in its place, turns to
- * point at the mouse, swirls and lights up where the mouse hovers over it, and ripples on a click.
+ * figure on its own slot, so the air rushes past the whole screen. It floats up and down
+ * without turning, swirls and lights up where the mouse hovers over it, and ripples on a click.
  */
 export function Constellation() {
   const slot = useRef<HTMLDivElement>(null);
@@ -59,7 +57,6 @@ export function Constellation() {
     addEventListener('pointermove', move);
     addEventListener('pointerdown', move);
     document.documentElement.addEventListener('pointerleave', leave);
-    let aim = DIVE;
     let hover = 0; // 1 with the mouse over the hand; eases, so nothing jumps when it arrives or leaves
     let last = 0;
     let ripple = { x: 0, y: 0, t: -9 };
@@ -67,7 +64,7 @@ export function Constellation() {
       const { t, still, w, triangle } = f;
       const s = slot.current!.getBoundingClientRect();
       const side = Math.min(s.width * 1.02, s.height);
-      const cx = s.left - f.left + s.width / 2 + (still ? 0 : Math.sin(t * 0.8) * side * 0.008);
+      const cx = s.left - f.left + s.width / 2;
       const cy = s.top - f.top + s.height / 2 + (still ? 0 : Math.sin(t * 1.3) * side * 0.016);
 
       // One roll on the way in.
@@ -80,15 +77,12 @@ export function Constellation() {
       const dt = Math.min(0.05, t - last);
       last = t;
       if (!still) {
-        const off = Math.atan2(my - cy, mx - cx) - DIVE;
-        const turn = here ? Math.max(REACH[0], Math.min(REACH[1], Math.atan2(Math.sin(off), Math.cos(off)))) : 0;
-        aim += (DIVE + turn - aim) * (1 - Math.exp(-dt * 5));
         const over = here ? Math.max(0, 1 - (Math.hypot(mx - cx, my - cy) / (side * 0.55)) ** 4) : 0;
         hover += (over - hover) * (1 - Math.exp(-dt * 7));
         if (mouse.pressed) ripple = { x: mx, y: my, t };
         mouse.pressed = false;
       }
-      const heading = aim + (still ? 0 : Math.sin(t * 0.9) * 0.02);
+      const heading = DIVE;
       const wave = (t - ripple.t) / 1.1;
 
       // Sparks circle the mouse while it is over the hand.

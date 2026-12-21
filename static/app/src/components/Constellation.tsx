@@ -1,24 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { ARM, CREASES, HAND } from './hand';
+import { air, along, COLORS, DIVE, rng, swarm, WIND } from './swarm';
 
-const COLORS = ['#8052ff', '#8052ff', '#ffb829', '#15846e', '#c04dff', '#4d7dff', '#ff4d9d'];
-const ALPHAS = [0.2, 0.42, 0.68, 1];
 const CENTRE = [52, 52];
-/** The finger dives down and to the left, towards what the visitor should do next. */
-const DIVE = (128 * Math.PI) / 180;
 const FOCAL = 1.7;
-
-/** Deterministic noise, so the figure looks the same every time. */
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
 
 /** `u` runs along the dive with the tip positive, `v` across it, `z` towards the viewer. */
 interface Diver { u: number; v: number; z: number; size: number; turn: number; spin: number; color: number; alpha: number; phase: number; delay: number; far: number; side: number; shed: number }
-interface Gust { along: number; across: number; depth: number; turn: number; color: number }
 
 function build() {
   const r = rng(7);
@@ -38,14 +26,8 @@ function build() {
     });
   };
   // Outline and finger creases are sampled separately so the hand stays legible while it moves.
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  for (const [d, step] of [[HAND, 0.3], [CREASES, 0.4], [ARM, 0.5]] as const) {
-    line.setAttribute('d', d);
-    for (let at = 0; at < line.getTotalLength(); at += step) {
-      const p = line.getPointAtLength(at);
-      if (r() > (p.y - 96) / 56) add(p.x + (r() - 0.5) * 0.9, p.y + (r() - 0.5) * 0.9, true);
-    }
-  }
+  for (const [d, step] of [[HAND, 0.3], [CREASES, 0.4], [ARM, 0.5]] as const)
+    for (const p of along(d, step)) if (r() > (p.y - 96) / 56) add(p.x + (r() - 0.5) * 0.9, p.y + (r() - 0.5) * 0.9, true);
   const shape = new Path2D(`${HAND}Z`);
   const probe = document.createElement('canvas').getContext('2d')!;
   while (divers.length < 3300) {
@@ -54,8 +36,7 @@ function build() {
     // Below the wrist the arm thins out until only the wind is left.
     if (y > 98 ? x > 45 && x < 77 && r() > (y - 92) / 62 : probe.isPointInPath(shape, x, y)) add(x, y, false);
   }
-  const gusts: Gust[] = Array.from({ length: 170 }, () => ({ along: r(), across: r() - 0.5, depth: r() ** 1.8, turn: r() * 6.3, color: Math.floor(r() * COLORS.length) }));
-  return { divers, gusts };
+  return { divers, blow: air(r) };
 }
 
 /**
@@ -66,30 +47,14 @@ export function Constellation() {
   const slot = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current!;
-    const ctx = canvas.getContext('2d')!;
-    const { divers, gusts } = build();
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wind = { x: -Math.cos(DIVE), y: -Math.sin(DIVE) }; // the air moves against the dive
-    let frame = 0;
-    let began = 0;
-
-    const paint = (now: number) => {
-      began ||= now;
-      const t = still ? 60 : (now - began) / 1000;
-      const box = canvas.getBoundingClientRect();
-      const { width: w, height: h } = box;
-      const dpr = Math.min(devicePixelRatio, 2);
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+    const { divers, blow } = build();
+    const wind = WIND;
+    return swarm(ref.current!, (f) => {
+      const { t, still, w, triangle } = f;
       const s = slot.current!.getBoundingClientRect();
       const side = Math.min(s.width * 1.02, s.height);
-      const cx = s.left - box.left + s.width / 2;
-      const cy = s.top - box.top + s.height / 2;
+      const cx = s.left - f.left + s.width / 2;
+      const cy = s.top - f.top + s.height / 2;
 
       // One roll on the way in. Once formed, the hand holds still and only the air moves.
       const entry = Math.min(1, t / 2.3);
@@ -98,35 +63,7 @@ export function Constellation() {
       const heading = DIVE;
       const [ch, sh, cr, sr, cp, sp] = [Math.cos(heading), Math.sin(heading), Math.cos(roll), Math.sin(roll), Math.cos(pitch), Math.sin(pitch)];
 
-      // One path per colour and strength keeps this to a few dozen strokes a frame.
-      const paths = COLORS.map(() => ALPHAS.map(() => new Path2D()));
-      const triangle = (color: number, alpha: number, x: number, y: number, size: number, turn: number, stretch: number) => {
-        alpha *= Math.min(1, Math.max(0.12, (y - 40) / 90)); // stays out of the header's way
-        if (alpha < 0.06 || x < -120 || y < -120 || x > w + 120 || y > h + 120) return;
-        const path = paths[color][Math.min(3, Math.floor(alpha * 4))];
-        for (let i = 0; i < 3; i++) {
-          let px = Math.cos(turn + i * 2.094) * size;
-          let py = Math.sin(turn + i * 2.094) * size;
-          const pull = (px * wind.x + py * wind.y) * stretch; // drawn out along the airflow
-          px += wind.x * pull;
-          py += wind.y * pull;
-          if (i) path.lineTo(x + px, y + py);
-          else path.moveTo(x + px, y + py);
-        }
-        path.closePath();
-      };
-
-      const reach = Math.hypot(w, h) * 1.15;
-      for (const g of gusts) {
-        const near = 0.25 + g.depth;
-        const pass = (g.along + (still ? 0 : t * near * 0.62)) % 1;
-        const along = (pass - 0.5) * reach;
-        const across = g.across * reach;
-        const x = w / 2 + wind.x * along - wind.y * across;
-        const y = h / 2 + wind.y * along + wind.x * across;
-        const quiet = w < 780 ? 0.5 : 0.22 + 0.78 * Math.min(1, Math.max(0, (x / w - 0.35) * 3)); // calmer behind the text
-        triangle(g.color, (0.22 + g.depth * 0.6) * quiet, x, y, 1.6 + g.depth * 3.4, g.turn, still ? 1 : near * near * 7);
-      }
+      blow(f, (x) => (w < 780 ? 0.5 : 0.22 + 0.78 * Math.min(1, Math.max(0, (x / w - 0.35) * 3)))); // calmer behind the text
 
       // Once formed, the hand stays put. A pulse runs down the arm and lands as a click at the fingertip.
       const beat = still || t < 2.6 ? -1 : (t - 2.6) % 3.4;
@@ -184,27 +121,7 @@ export function Constellation() {
         triangle(p.color, Math.min(1, alpha), x, y, p.size * scale * swell, p.turn + (still ? 0 : t * p.spin), stretch);
       }
 
-      ctx.lineWidth = 1;
-      paths.forEach((row, c) => {
-        ctx.strokeStyle = COLORS[c];
-        row.forEach((path, a) => {
-          ctx.globalAlpha = ALPHAS[a];
-          ctx.stroke(path);
-        });
-      });
-    };
-
-    const loop = (now: number) => {
-      paint(now);
-      frame = requestAnimationFrame(loop);
-    };
-    const resized = new ResizeObserver(() => still && paint(performance.now()));
-    resized.observe(canvas);
-    if (!still) frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      resized.disconnect();
-    };
+    });
   }, []);
   return (
     <div ref={slot} className="constellation" aria-hidden="true">

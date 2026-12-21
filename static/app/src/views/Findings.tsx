@@ -1,7 +1,7 @@
 import type { Answer, RoundView } from '@core/shared/schema';
 import NumberFlow from '@number-flow/react';
 import { useEffect, useState } from 'react';
-import { AsciiReader } from '../components/AsciiReader';
+import { Thinker } from '../components/Thinker';
 import { Actions, Choice, Crop, Exhibit, markerList, plural } from '../components/ui';
 import { call } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
@@ -13,7 +13,7 @@ export function Findings() {
   const { analysis } = r.state;
   const count = r.round.markers.length + r.round.referencedMarkers.length;
 
-  if (analysis.status === 'queued' || analysis.status === 'running') return <Waiting title={`Reading ${plural(count, 'region')}.`} since={analysis.startedAt} round={r} />;
+  if (analysis.status === 'queued' || analysis.status === 'running') return <Waiting title={`Reading ${plural(count, 'region')}.`} since={analysis.startedAt} />;
   if (analysis.status === 'failed')
     return (
       <div className="page">
@@ -66,11 +66,8 @@ export function Findings() {
   );
 }
 
-export function Waiting({ title, since, round }: { title: string; since: string; round: RoundView }) {
+export function Waiting({ title, since }: { title: string; since: string }) {
   const refresh = useStore((s) => s.refresh);
-  const rounds = useStore((s) => s.task?.rounds ?? []);
-  const regions = [...round.round.markers.map((m) => m.number), ...round.round.referencedMarkers]
-    .map((marker) => ({ marker, assetId: rounds.flatMap((x) => x.round.assets).find((a) => a.marker === marker)?.assetId }));
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const poll = setInterval(() => void refresh().catch(() => {}), 2000);
@@ -80,7 +77,7 @@ export function Waiting({ title, since, round }: { title: string; since: string;
   const seconds = Math.max(0, Math.round((now - new Date(since).getTime()) / 1000));
   return (
     <div className="sky">
-      <AsciiReader regions={regions} />
+      <Thinker />
       <div role="status"><h1 className="display">{title}</h1></div>
       <div className="wait-foot">
         <p className="clock" role="timer" aria-label={`${seconds} seconds so far`}><NumberFlow value={Math.floor(seconds / 60)} />:<NumberFlow value={seconds % 60} format={{ minimumIntegerDigits: 2 }} /></p>

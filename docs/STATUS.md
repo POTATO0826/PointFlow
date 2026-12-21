@@ -11,7 +11,7 @@ Last updated 21 December 2026.
 | Accessibility | All 11 screens pass axe (WCAG 2.2 AA rules) in the local preview. Not tested with a real screen reader. |
 | Quick and full export | Tested; quick download checked in the preview |
 | Pi agent with OpenAI or Claude | Request format and validation tested against stubs of both APIs. **No real screenshot has been analysed yet.** |
-| Forge manifest and backend bundle | Registered and deployed to the development environment on 21 December. `forge lint` reports no issues. Installed on a Jira test site. **Not yet opened and tested inside Jira. Confluence is not enabled on that site.** |
+| Forge manifest and backend bundle | Registered and deployed to the development environment on 21 December. `forge lint` reports no issues. Installed on a Jira test site. Opened inside a real Jira issue. **No analysis with a real AI model has been confirmed there yet. Confluence is not enabled on that site.** |
 
 ## Not implemented
 

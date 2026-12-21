@@ -92,16 +92,15 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .drop.away .faller, .drop.away ol::after { visibility: hidden; }
 
 /* Open sky: the start, and the wait */
-.constellation canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.constellation canvas, .thinker canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .sky { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 36px; padding: 24px var(--gutter) 48px; position: relative; }
 .sky .constellation { pointer-events: none; position: absolute; right: 0; top: -9%; width: 60%; height: 94%; }
 .sky-foot { display: grid; grid-template-columns: minmax(0, 46ch) auto minmax(0, 1fr); gap: 24px 60px; align-items: start; }
 .sky-foot .primary { justify-self: start; }
 .from { gap: 4px; }
 .sky > :not(.constellation) { position: relative; }
-.sky:has(.reader) { height: 100%; }
-.reader { flex: 1 1 0; min-height: 170px; pointer-events: none; }
-.reader canvas { display: block; width: 100%; height: 100%; }
+.sky:has(.thinker) { height: 100%; }
+.thinker { flex: 1 1 0; min-height: 170px; pointer-events: none; }
 .wait-foot { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 36px; }
 .clock { font-size: 42px; line-height: 1.1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .dropping { outline: 2px dashed var(--saffron); outline-offset: -12px; }
@@ -234,9 +233,9 @@ button.note:hover .pin { background: var(--white); }
   .stage-fit { aspect-ratio: var(--ratio); max-height: 54vh; }
   .side { overflow: visible; padding-top: 12px; mask-image: none; }
 }
-@media (max-width: 480px) { .composer { width: 100%; border-radius: 24px 24px 0 0; } .sky .constellation { height: 35%; } }
+@media (max-width: 480px) { .composer { width: 100%; border-radius: 24px 24px 0 0; } .workspace:has(.composer) .note { visibility: hidden; } .sky .constellation { height: 35%; } }
 /* Inside Jira the window is often short. */
-@media (max-height: 700px) and (min-width: 861px) { .body { gap: 40px; } .sky:has(.reader) { gap: 20px; padding-bottom: 30px; } .reader ~ div .display { font-size: 64px; } }
+@media (max-height: 700px) and (min-width: 861px) { .body { gap: 40px; } .sky:has(.thinker) { gap: 20px; padding-bottom: 30px; } .thinker ~ div .display { font-size: 64px; } }
 @media (pointer: coarse) { .link, .options button, .shots .shot, .drop button, .icon { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 

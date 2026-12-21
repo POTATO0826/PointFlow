@@ -96,7 +96,7 @@ export function Jira() {
               <h2>Attach</h2>
               {r.round.markers.map((m) => (
                 <Check key={m.number} checked={draft.attachMarkers.includes(m.number)} onChange={() => set('attachMarkers', draft.attachMarkers.includes(m.number) ? draft.attachMarkers.filter((n) => n !== m.number) : [...draft.attachMarkers, m.number])}>
-                  <Pin n={m.number} /><Crop assetId={r.round.assets.find((a) => a.marker === m.number)?.assetId} marker={m.number} />
+                  <span className="strip"><Crop assetId={r.round.assets.find((a) => a.marker === m.number)?.assetId} marker={m.number} /><Pin n={m.number} /></span>
                 </Check>
               ))}
               {source && <Check checked={draft.linkToSource} onChange={() => set('linkToSource', !draft.linkToSource)}>{source.product === 'jira' ? `Link to ${source.key}` : `Mention the page "${source.title}"`}</Check>}

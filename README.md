@@ -60,4 +60,4 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 
-Link hover effects are adapted from [Skiper UI](https://skiper-ui.com), Skiper 40 Animated Link by [@gurvinder-singh02](https://gxuri.me). The interface typeface is [Inter](https://rsms.me/inter/).
+Interface motion is adapted from [Skiper UI](https://skiper-ui.com) by [@gurvinder-singh02](https://gxuri.me): Animated Link (40), Text roll navigation (58), Expand on hover (53), Scroll with fade (87) and Animated number (37). The interface typeface is [Inter](https://rsms.me/inter/).

@@ -1,4 +1,5 @@
 import type { Answer, RoundView } from '@core/shared/schema';
+import NumberFlow from '@number-flow/react';
 import { useEffect, useState } from 'react';
 import { Constellation } from '../components/Constellation';
 import { Actions, Choice, Crop, Exhibit, markerList, plural } from '../components/ui';
@@ -78,7 +79,10 @@ export function Waiting({ title, since }: { title: string; since: string }) {
     <div className="sky">
       <Constellation working />
       <div role="status"><h1 className="display">{title}</h1></div>
-      <p className="prose"><span className="num">{seconds}</span> {seconds === 1 ? 'second' : 'seconds'} so far. You can close PointFlow, and the result will be under History.</p>
+      <div className="wait-foot">
+        <p className="clock" role="timer" aria-label={`${seconds} seconds so far`}><NumberFlow value={Math.floor(seconds / 60)} />:<NumberFlow value={seconds % 60} format={{ minimumIntegerDigits: 2 }} /></p>
+        <p className="prose">You can close PointFlow. The result will be under History.</p>
+      </div>
     </div>
   );
 }

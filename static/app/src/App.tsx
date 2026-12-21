@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
-import { Actions, Pointer } from './components/ui';
+import { Actions, Pointer, TextRoll } from './components/ui';
 import { type View, useRound, useStore } from './lib/store';
 import { Docs } from './views/Docs';
 import { Evidence } from './views/Evidence';
@@ -47,7 +47,7 @@ export function App() {
       </header>
       <nav className={`drop${at < 0 ? ' away' : ''}`} aria-label="Steps" style={{ '--at': Math.max(0, at) } as CSSProperties}>
         <span className="faller"><Pointer /></span>
-        <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}>{label}</button></li>)}</ol>
+        <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}><TextRoll>{label}</TextRoll></button></li>)}</ol>
       </nav>
       <main ref={main} tabIndex={-1} className="view" key={`${s.view}-${s.roundId}`}><Current /></main>
       {s.notice && <div className="notice" role="alert">{s.notice}<button className="link" onClick={() => s.notify(null)}>Dismiss</button></div>}

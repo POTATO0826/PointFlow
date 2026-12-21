@@ -83,6 +83,10 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .drop button { padding: 5px 0 5px 32px; font-size: 14px; font-weight: 600; letter-spacing: 0.025em; line-height: 20px; text-transform: uppercase; color: var(--ash); }
 .drop button[aria-current], .drop button:hover:not(:disabled) { color: var(--white); }
 .drop button:disabled { color: #5c5c5c; }
+.roll { display: inline-block; overflow: hidden; height: 20px; vertical-align: top; }
+.roll i { position: relative; display: inline-block; font-style: normal; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--i) * 28ms); }
+.roll i::after { content: attr(data-l); position: absolute; left: 0; top: 100%; }
+.drop button:is(:hover, :focus-visible):not(:disabled) .roll i { transform: translateY(-100%); }
 .faller { position: absolute; z-index: 1; left: -7px; top: 0; width: 28px; height: 30px; background: var(--void); transform: translateY(calc(var(--step) * var(--at))); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 .drop.away .faller, .drop.away ol::after { visibility: hidden; }
 
@@ -94,12 +98,16 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .sky-foot .primary { justify-self: start; }
 .from { gap: 4px; }
 .sky > :not(.constellation) { position: relative; }
+.wait-foot { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 36px; }
+.clock { font-size: 42px; line-height: 1.1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .dropping { outline: 2px dashed var(--saffron); outline-offset: -12px; }
 
 /* Pages */
 .page { min-height: 100%; display: flex; flex-direction: column; padding: 24px var(--gutter) 0 24px; }
 .body { display: grid; gap: 60px; align-content: start; max-width: 1180px; width: 100%; padding-bottom: 60px; }
 .actions { margin-top: auto; position: sticky; bottom: 0; z-index: 4; background: var(--void); display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 24px; padding: 18px 0 24px; }
+.actions::before { content: ''; position: absolute; inset: auto 0 100%; height: 48px; background: linear-gradient(transparent, var(--void)); pointer-events: none; }
+.workspace .actions::before { display: none; }
 .actions p { margin-inline-end: auto; max-width: 62ch; }
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px 84px; align-items: start; }
 
@@ -129,7 +137,7 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .composer strong { font-weight: 600; }
 .field-line { border-bottom: 1px solid #666; }
 .field-line:focus-within { border-color: var(--white); }
-.side { overflow-y: auto; min-height: 0; padding: 6px 4px 24px; }
+.side { overflow-y: auto; min-height: 0; padding: 6px 4px 48px; mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
 .note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 12px 0; width: 100%; align-items: start; }
 .note > :last-child { padding-top: 3px; }
 button.note:hover .pin { background: var(--white); }
@@ -151,7 +159,14 @@ button.note:hover .pin { background: var(--white); }
 .check input:checked::after { content: ''; width: 11px; height: 5px; border: solid #000; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
 .check input[type='radio']:checked::after { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #000; transform: none; }
 .check input:disabled { opacity: 0.4; }
-.check .crop { max-height: 110px; margin-top: 10px; }
+/* A slim strip of each picture, which opens when you reach for it. */
+.strip { position: relative; display: block; height: 58px; overflow: hidden; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.strip .crop { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: top left; }
+.strip .pin { position: absolute; left: 0; bottom: 0; }
+.check:is(:hover, :focus-within) .strip { height: 190px; }
+.check:is(:hover, :focus-within) .strip .crop { object-fit: contain; }
+/* Without a pointer to hover with, show every picture in full. */
+@media (hover: none) { .strip { height: 190px; } .strip .crop { object-fit: contain; } }
 .check input:not(:checked) + span .crop { opacity: 0.35; }
 .field { display: grid; gap: 2px; width: 100%; }
 .field > span { font-size: 14px; color: var(--ash); }
@@ -213,4 +228,4 @@ button.note:hover .pin { background: var(--white); }
   .side { overflow: visible; }
 }
 @media (pointer: coarse) { .link, .options button, .shots .shot, .drop button, .icon { min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

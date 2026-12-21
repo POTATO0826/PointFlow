@@ -1,5 +1,5 @@
 import { Check as Tick } from 'lucide-react';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, InputHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useStore } from '../lib/store';
 import { HAND } from './hand';
@@ -32,9 +32,19 @@ export const Check = ({ children, type = 'checkbox', ...input }: { children: Rea
 );
 
 /*
- * Link motion adapted from Skiper UI "Skiper 40 Animated Link" by @gurvinder-singh02
- * (https://skiper-ui.com, https://gxuri.me), itself inspired by cursor.com. Free version, used with attribution.
+ * Motion adapted from Skiper UI by @gurvinder-singh02 (https://skiper-ui.com, https://gxuri.me).
+ * Free versions, used with attribution: 40 Animated Link (inspired by cursor.com), 58 Text roll navigation,
+ * 53 Expand on hover, 87 Scroll with fade, 37 Animated number. Rebuilt in CSS, with keyboard focus and reduced motion.
  */
+/** Letters roll up from the middle outwards when the control is hovered or focused. */
+export const TextRoll = ({ children }: { children: string }) => (
+  <>
+    <span className="sr">{children}</span>
+    <span className="roll" aria-hidden="true">
+      {[...children].map((l, i) => <i key={i} data-l={l} style={{ '--i': Math.abs(i - (children.length - 1) / 2) } as CSSProperties}>{l}</i>)}
+    </span>
+  </>
+);
 const Arrow = () => (
   <svg className="arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M1 9.2 9.3.8m0 0v8.4m0-8.4H1" />

@@ -4,8 +4,8 @@ import { useEffect } from 'react';
 import { useStore } from '../lib/store';
 import { HAND } from './hand';
 
-/** The mark: the same hand, pointing down the drop line. */
-export const Pointer = () => (
+/** The mark on the drop line: the hand from the start page, or a cursor while PointFlow does the looking. */
+export const Pointer = ({ cursor = false }: { cursor?: boolean }) => (
   <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
     <defs>
       <linearGradient id="pf" x1="0" y1="0" x2="0" y2="1">
@@ -13,7 +13,7 @@ export const Pointer = () => (
         <stop offset="1" stopColor="#15846e" />
       </linearGradient>
     </defs>
-    <path d={`${HAND}Z`} transform="rotate(180 50 50) translate(7 0)" fill="url(#pf)" />
+    {cursor ? <path d="M26 10V84L45 67L58 96L72 90L59 62H84Z" fill="url(#pf)" /> : <path d={`${HAND}Z`} transform="rotate(180 50 50) translate(7 0)" fill="url(#pf)" />}
   </svg>
 );
 

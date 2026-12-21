@@ -50,7 +50,7 @@ export function App() {
         <button className="link" aria-current={s.view === 'history' ? 'page' : undefined} onClick={() => s.go('history')}>History</button>
       </header>
       <nav ref={nav} className={`drop${at < 0 ? ' away' : ''}`} aria-label="Steps" style={{ '--at': Math.max(0, at) } as CSSProperties}>
-        <span className="faller"><Pointer /></span>
+        <span className="faller"><Pointer cursor={s.view === 'findings'} /></span>
         <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}><TextRoll>{label}</TextRoll></button></li>)}</ol>
       </nav>
       <main ref={main} tabIndex={-1} className="view" key={`${s.view}-${s.roundId}`}><Current /></main>

@@ -1,7 +1,7 @@
 import type { Answer, RoundView } from '@core/shared/schema';
 import NumberFlow from '@number-flow/react';
 import { useEffect, useState } from 'react';
-import { Thinker } from '../components/Thinker';
+import { Explorer } from '../components/Explorer';
 import { Actions, Choice, Crop, Exhibit, markerList, plural } from '../components/ui';
 import { call } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
@@ -57,7 +57,7 @@ export function Findings() {
         </div>
         {(a.questions.length > 0 || a.conflicts.length > 0) && <Questions key={analysis.attemptId} view={r} />}
       </div>
-      <Actions note={!analysis.simulated && `Read by ${analysis.provider.replace('pi/', '')}.`}>
+      <Actions>
         <button className="link" onClick={() => s.newRound('correction', r)}>Correct this round</button>
         <button className="link" onClick={() => s.newRound('follow_up', r)}>Add a follow-up</button>
         <button className="primary" onClick={() => s.go(next)}>{next === 'jira' ? 'Draft the Jira issue' : next === 'docs' ? 'Check documentation' : 'Hand off'}</button>
@@ -77,7 +77,7 @@ export function Waiting({ title, since }: { title: string; since: string }) {
   const seconds = Math.max(0, Math.round((now - new Date(since).getTime()) / 1000));
   return (
     <div className="sky">
-      <Thinker />
+      <Explorer />
       <div role="status"><h1 className="display">{title}</h1></div>
       <div className="wait-foot">
         <p className="clock" role="timer" aria-label={`${seconds} seconds so far`}><NumberFlow value={Math.floor(seconds / 60)} />:<NumberFlow value={seconds % 60} format={{ minimumIntegerDigits: 2 }} /></p>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test PointFlow with Kelpline</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font: 17px/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #12292c; background: #fff; padding: 56px 24px 90px; }
+main { max-width: 1040px; margin: auto; }
+h1 { font-size: 40px; line-height: 1.15; font-weight: 600; }
+.lead { max-width: 62ch; margin: 14px 0 0; }
+ol.how { margin: 22px 0 0; padding-left: 22px; max-width: 62ch; }
+section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 44px 0; border-top: 1px solid #d5e0e0; margin-top: 44px; }
+section + section { margin-top: 0; }
+h2 { font-size: 24px; line-height: 1.25; font-weight: 600; margin-bottom: 14px; }
+h3 { font-size: 15px; font-weight: 600; color: #587073; margin-top: 16px; }
+img { width: 100%; height: auto; border: 1px solid #d5e0e0; display: block; }
+a { color: #0d7377; font-weight: 600; text-underline-offset: 3px; }
+.say { background: #eef4f4; padding: 12px 14px; margin-top: 4px; }
+button { font: inherit; font-weight: 600; margin-top: 8px; border: 1px solid #a9bcbd; background: #fff; border-radius: 6px; padding: 6px 13px; cursor: pointer; }
+button:hover { background: #eef4f4; }
+:focus-visible { outline: 3px solid #6cc4c0; outline-offset: 2px; }
+.get { margin-top: 10px; }
+@media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Test PointFlow with Kelpline</h1>
+<p class="lead">Kelpline is a made-up seafood wholesaler with a working website. Six problems are planted in it, so you know what PointFlow should find. The seven tests below cover them all. <a href="index.html" target="_blank">Open the website</a></p>
+<ol class="how">
+<li>Pick a test. Its screenshot is in the <b>screenshots</b> folder beside this page, under the same number. You can also take your own.</li>
+<li>In Jira, open PointFlow on an issue and add the screenshot.</li>
+<li>Draw a box where the test says, paste the text, and submit.</li>
+<li>Compare the findings with what the test says to look for.</li>
+</ol>
+<div id="tests"></div>
+</main>
+<script>
+const TESTS = [
+  { shot: '1-export-failed', page: '#/reports?failed', name: 'An export that fails', mark: 'The red message near the top.', say: 'A customer needs the November report today. They clicked Export CSV and got this. They are using Safari.', look: 'It quotes error 4012 and names Safari as reported. It should not invent a cause for the error, because nothing on the page explains it.' },
+  { shot: '2-export-hidden', page: '#/reports?menu', name: 'A button nobody can find', mark: 'The open More menu.', say: 'Three customers could not find Export. It used to be a button on this page. It should be visible without opening a menu.', look: 'It sees Export CSV inside the More menu and writes down that you expect a visible button.' },
+  { shot: '3-totals', page: '#/reports', name: 'Two totals that disagree', mark: 'Draw two boxes: one on Total revenue at the top, one on the Total row under Breakdown.', say: 'These two totals should be the same.', look: 'It reads $61,715 and $89,355 correctly. A very good result notices that the gap, $27,640, is exactly the last week.' },
+  { shot: '4-overdue', page: '#/orders?status=Overdue', name: 'Paid orders listed as overdue', mark: 'The Status column.', say: 'I filtered by Overdue but some of these are paid.', look: 'It sees both Paid and Overdue in the list while the Overdue filter is on.' },
+  { shot: '5-long-name', page: '#/customers', name: 'Text running over other text', mark: 'The Old Lighthouse Hotel row, across the name and the contact.', say: 'I cannot read the contact for this customer.', look: 'It describes the long customer name overlapping the contact beside it.' },
+  { shot: '6-email', page: '#/settings?email=accounts%2Binvoices@kelpline.example', name: 'A valid email address that is refused', mark: 'The Invoice email box and the message under it.', say: 'This address works everywhere else. I cannot save my settings.', look: 'It reads the address with its plus sign, and sees the error message. It should treat "works everywhere else" as your report, not as proven.' },
+  { shot: '7-old-help', page: '#/help', name: 'Help text that is out of date', mark: 'Step 2 of the list. Add screenshot 2 as well and mark its More menu.', say: 'The help article does not match the product any more.', look: 'It sees that the article describes a green Export button, while the product has Export CSV inside a More menu. This is a good one for the documentation step once Confluence is turned on.' },
+];
+document.querySelector('#tests').innerHTML = TESTS.map((t, i) => `<section><div><a href="screenshots/${t.shot}.png" target="_blank"><img src="screenshots/${t.shot}.png" alt="Kelpline screen for this test: ${t.name}" width="1280" height="800"></a><p class="get">${t.shot}.png &nbsp; <a href="index.html${t.page}" target="_blank">Open this page</a></p></div>
+<div><h2>${i + 1}. ${t.name}</h2><h3>Mark</h3><p>${t.mark}</p><h3>Type</h3><p class="say">${t.say}</p><button data-i="${i}">Copy text</button><h3>Look for</h3><p>${t.look}</p></div></section>`).join('');
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(TESTS[b.dataset.i].say); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text and press Cmd + C'; }
+  setTimeout(() => (b.textContent = 'Copy text'), 2000);
+});
+</script>
+</body>
+</html>

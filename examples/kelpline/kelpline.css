@@ -1,0 +1,88 @@
+/* Kelpline is a made-up seafood wholesaler, used to test PointFlow. */
+:root { --deep: #0b3f45; --ink: #12292c; --soft: #587073; --line: #d5e0e0; --ice: #eef4f4; --sea: #0d7377; --coral: #c43d25; --coral-ice: #fdeeea; --kelp: #4b6a12; --amber: #8a5a00; }
+* { box-sizing: border-box; margin: 0; }
+body { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh; font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #6cc4c0; outline-offset: 2px; }
+.rail { background: var(--deep); color: #d9e9e8; padding: 26px 16px 22px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 600; color: #fff; text-decoration: none; padding: 0 10px 26px; }
+#links { display: grid; gap: 2px; }
+#links a { color: inherit; text-decoration: none; padding: 9px 12px; border-radius: 6px; display: flex; justify-content: space-between; }
+#links a:hover { background: #ffffff14; }
+#links a[aria-current] { background: #fff; color: var(--deep); font-weight: 600; }
+.who { margin-top: auto; padding: 0 12px; font-weight: 600; color: #fff; }
+.who span { font-weight: 400; color: #a9c5c5; }
+main { padding: 34px 44px 60px; max-width: 1240px; outline: 0; }
+.head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+h1 { font-size: 30px; line-height: 1.2; font-weight: 600; margin-right: auto; }
+h2 { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+.soft { color: var(--soft); }
+.btn { border: 1px solid #a9bcbd; background: #fff; border-radius: 6px; padding: 8px 14px; font-weight: 600; }
+.btn:hover:not(:disabled) { background: var(--ice); }
+.btn.main { background: var(--sea); border-color: var(--sea); color: #fff; }
+.btn.main:hover:not(:disabled) { background: #095c60; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.link { border: 0; background: none; padding: 0; color: var(--sea); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+input:not([type=checkbox]), select { border: 1px solid #a9bcbd; border-radius: 6px; padding: 8px 11px; background: #fff; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; color: var(--soft); font-size: 14px; }
+th, td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr.go { cursor: pointer; }
+tbody tr.go:hover { background: var(--ice); }
+tfoot td { font-weight: 600; border-bottom: 0; }
+.status { font-weight: 600; }
+.status::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-right: 8px; }
+.Paid { color: var(--kelp); } .Open { color: var(--amber); } .Overdue { color: var(--coral); }
+.wide { overflow-x: auto; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 7px 13px; border-radius: 6px; font-weight: 600; color: var(--soft); }
+.tabs button[aria-pressed=true] { background: var(--deep); color: #fff; }
+.figures { display: flex; gap: 56px; flex-wrap: wrap; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
+.figures b { display: block; font-size: 34px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 56px; }
+.pack li { list-style: none; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.pack { padding: 0; }
+.pack label { display: flex; gap: 11px; align-items: baseline; }
+.pack input:checked + span { text-decoration: line-through; color: var(--soft); }
+.menu { position: relative; }
+.menu ul { position: absolute; right: 0; top: calc(100% + 6px); z-index: 3; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #a9bcbd; border-radius: 8px; box-shadow: 0 10px 24px #0b3f4526; }
+.menu li { list-style: none; }
+.menu li button { width: 100%; text-align: left; border: 0; background: none; padding: 9px 11px; border-radius: 5px; }
+.menu li button:hover { background: var(--ice); }
+.menu .bad { color: var(--coral); }
+.alert { background: var(--coral-ice); border: 1px solid #efb5a8; color: #7c2412; border-radius: 6px; padding: 12px 16px; margin-bottom: 24px; display: flex; justify-content: space-between; gap: 20px; }
+.alert .link { color: inherit; }
+.bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; height: 190px; align-items: end; border-bottom: 1px solid var(--ink); }
+.bars div { background: var(--sea); position: relative; border-radius: 3px 3px 0 0; }
+.bars span { position: absolute; bottom: calc(100% + 4px); width: 100%; text-align: center; font-weight: 600; }
+.under { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; text-align: center; padding: 7px 0 30px; color: var(--soft); }
+form.settings { display: grid; gap: 24px; max-width: 520px; }
+.field { display: grid; gap: 6px; }
+.field > span { font-weight: 600; }
+.field small { font-size: 14px; color: var(--soft); }
+.field.wrong input { border-color: var(--coral); }
+.field.wrong small { color: var(--coral); font-weight: 600; }
+.tick { display: flex; gap: 10px; align-items: baseline; }
+/* PLANTED BUG 4: the name column has a fixed width and nothing stops a long name running over the contact. */
+table.customers { table-layout: fixed; min-width: 860px; }
+table.customers th:nth-child(1) { width: 200px; } table.customers th:nth-child(2) { width: 190px; } table.customers th:nth-child(3) { width: 290px; }
+article { max-width: 66ch; }
+article h2 { margin-top: 28px; }
+article li { margin-bottom: 7px; }
+dialog { margin: auto; border: 0; border-radius: 10px; padding: 28px 30px; width: min(520px, 92vw); color: inherit; }
+dialog::backdrop { background: #0b3f4599; }
+dialog form { display: grid; gap: 18px; }
+dialog h2 { font-size: 22px; }
+.row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+#toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 6px; padding: 11px 18px; }
+#toast:empty { display: none; }
+@media (max-width: 820px) {
+  body { display: block; }
+  .rail { position: static; height: auto; padding: 16px; }
+  .brand { padding-bottom: 12px; } .who { display: none; }
+  #links { display: flex; overflow-x: auto; }
+  main { padding: 24px 18px 50px; }
+  .two { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+}

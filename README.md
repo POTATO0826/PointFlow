@@ -21,6 +21,10 @@ npm run typecheck
 
 The local preview runs the real services against a fictional, in-memory Jira and Confluence with a simulated agent. It says so on screen and is left out of production builds.
 
+## A website to test with
+
+[examples/kelpline](examples/kelpline) is a small working website for a made-up company, with six problems planted in it. Open `guide.html` in a browser for seven tests: what to mark, what to type and what PointFlow should find. The screenshots are ready to use.
+
 ## Install on an Atlassian site
 
 You need a site with Jira (and Confluence for documentation checks), and an [Atlassian API token](https://id.atlassian.com/manage-profile/security/api-tokens).

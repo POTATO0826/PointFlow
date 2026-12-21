@@ -3,10 +3,10 @@ import { ModelUnavailable, createPiProvider } from './piProvider';
 import type { AgentProvider } from './provider';
 
 /**
- * Models that read images and call tools, best first. OpenAI opens models to accounts at different
+ * Models that read images and call tools. The first is the app's choice, the rest stand in, best first. OpenAI opens models to accounts at different
  * times, so the first one may be missing. None costs more per token than the first.
  */
-export const OPENAI_MODELS = ['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6.1-terra', 'gpt-5.1', 'gpt-5', 'gpt-4.1', 'gpt-5.4-mini', 'gpt-5-mini', 'gpt-4.1-mini', 'gpt-4o-mini'];
+export const OPENAI_MODELS = ['gpt-5.6-sol', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6.1-terra', 'gpt-5.1', 'gpt-5', 'gpt-4.1', 'gpt-5.4-mini', 'gpt-5-mini', 'gpt-4.1-mini', 'gpt-4o-mini'];
 
 /** The models this key can use, as OpenAI reports them. Null when it will not say. */
 async function available(apiKey: string): Promise<string[] | null> {
@@ -21,7 +21,7 @@ async function available(apiKey: string): Promise<string[] | null> {
 }
 
 /**
- * Uses `pinned` when an admin chose a model, and otherwise the best one the account can use.
+ * Uses `pinned` when an admin chose a model, and otherwise the first one in the list that the account can use.
  * It only ever moves between OpenAI models, and `name` always says which one answered.
  */
 export function createOpenAiProvider(options: { keyName: string; apiKey: string; pinned?: string }): AgentProvider {

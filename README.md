@@ -42,7 +42,7 @@ forge install --product confluence
 | Variable | Purpose |
 | --- | --- |
 | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | One is required for analysis. Usage is billed to its owner. If both are set, OpenAI is used unless `AI_PROVIDER` says otherwise. |
-| `AI_MODEL` | For OpenAI, defaults to `gpt-6.2-sol`, or the next best model the account can use if that one is not open to it. For Anthropic, defaults to `claude-opus-5-5`. A model set here is never swapped for another. |
+| `AI_MODEL` | For OpenAI, defaults to `gpt-5.6-sol`, or the next best model the account can use if that one is not open to it. For Anthropic, defaults to `claude-opus-5-5`. A model set here is never swapped for another. |
 | `AI_DAILY_LIMIT` | Analyses per day across the installation. Defaults to 100. |
 | `AI_PROVIDER` | `openai` or `anthropic` to choose explicitly. Set to `simulated` to run without a model. Results are labelled as simulated. |
 

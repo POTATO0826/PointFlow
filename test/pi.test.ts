@@ -105,7 +105,7 @@ describe('OpenAI', () => {
     const requests = await openai([analysis()]);
     expect((await provider().analyse(input())).taskSummary).toBe(analysis().taskSummary);
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({ url: '/v1/responses', auth: 'Bearer sk-test', model: 'gpt-6.2-sol', store: false, max_output_tokens: 16_000 });
+    expect(requests[0]).toMatchObject({ url: '/v1/responses', auth: 'Bearer sk-test', model: 'gpt-5.6-sol', store: false, max_output_tokens: 16_000 });
     expect(JSON.stringify(requests[0].input)).toContain(`data:image/png;base64,${PNG}`);
     expect(JSON.stringify(requests[0].input)).toContain('Export does nothing in Safari');
     // Pi may list tools beside the input or inside it, so look for every tool definition in the whole request.
@@ -126,7 +126,7 @@ describe('OpenAI', () => {
     await expect(provider().analyse(input())).rejects.toThrow('The AI key was rejected. An admin needs to update OPENAI_API_KEY.');
     server!.close();
     await openai(refused(404, 'model_not_found', 'The model does not exist or you do not have access to it. model_not_found'));
-    await expect(provider().analyse(input())).rejects.toThrow('The AI account cannot use gpt-6.2-sol.');
+    await expect(provider().analyse(input())).rejects.toThrow('The AI account cannot use gpt-5.6-sol.');
   });
   const closed = refused(404, 'model_not_found', 'The model does not exist or you do not have access to it. model_not_found')[0];
   it('moves to the best model the account can use, and says which one answered', async () => {
@@ -135,7 +135,7 @@ describe('OpenAI', () => {
     expect((await p.analyse(input())).taskSummary).toBe(analysis().taskSummary);
     expect(p.name).toBe('pi/gpt-5');
     await p.analyse(input()); // later runs start with the one that worked
-    expect(requests.map((r) => r.model)).toEqual(['gpt-6.2-sol', 'gpt-6-sol', 'gpt-5', 'gpt-5']);
+    expect(requests.map((r) => r.model)).toEqual(['gpt-5.6-sol', 'gpt-6-sol', 'gpt-5', 'gpt-5']);
   });
   it('sends a usable request to a model that does not reason', async () => {
     const requests = await openai([closed, analysis()], ['gpt-4.1']);
@@ -163,7 +163,7 @@ describe('OpenAI', () => {
 describe('choosing a provider', () => {
   it('uses the vendor whose key is set, and OpenAI when both are', () => {
     expect(chooseProvider({ ANTHROPIC_API_KEY: 'a' }).name).toBe('pi/claude-opus-5-5');
-    expect(chooseProvider({ OPENAI_API_KEY: 'sk-o', ANTHROPIC_API_KEY: 'a' }).name).toBe('pi/gpt-6.2-sol');
+    expect(chooseProvider({ OPENAI_API_KEY: 'sk-o', ANTHROPIC_API_KEY: 'a' }).name).toBe('pi/gpt-5.6-sol');
     expect(chooseProvider({ OPENAI_API_KEY: 'sk-o', ANTHROPIC_API_KEY: 'a', AI_PROVIDER: 'anthropic' }).name).toBe('pi/claude-opus-5-5');
     expect(chooseProvider({ OPENAI_API_KEY: 'sk-o', AI_MODEL: 'gpt-6.3-astra' }).name).toBe('pi/gpt-6.3-astra');
   });

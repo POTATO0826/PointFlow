@@ -6,7 +6,6 @@ const ALPHAS = [0.2, 0.42, 0.68, 1];
 const CENTRE = [52, 52];
 /** The finger dives down and to the left, towards what the visitor should do next. */
 const DIVE = (128 * Math.PI) / 180;
-const MAX_STEER = 0.55;
 const FOCAL = 1.7;
 
 /** Deterministic noise, so the figure looks the same every time. */
@@ -30,12 +29,12 @@ function build() {
     const finger = x > 35 && x < 51 && y < 44;
     const arm = Math.max(0, (y - 92) / 60);
     divers.push({
-      u, v: (CENTRE[0] - x) / 100, z: (r() - 0.5) * (finger ? 0.1 : 0.2),
+      u, v: (CENTRE[0] - x) / 100, z: (r() - 0.5) * (edge ? 0.03 : finger ? 0.1 : 0.2),
       size: edge ? 1.8 + r() * 1.8 : 2 + r() * 3.2, turn: r() * 6.3, spin: (r() - 0.5) * 1.6, color: Math.floor(r() * COLORS.length),
       alpha: (edge ? 0.8 + r() * 0.2 : finger ? 0.5 + r() * 0.5 : 0.25 + r() * 0.45) * (1 - arm * 0.5), phase: r() * 6.3,
       delay: (0.5 - u) * 0.35 + r() * 0.3, // the fingertip locks in first, the arm catches up
       far: 0.9 + r() * 1.4, side: (r() - 0.5) * 1.7,
-      shed: r() < arm * 0.9 + (edge ? 0 : 0.05) ? 0.35 + r() * 0.5 : 0,
+      shed: r() < arm * 0.9 ? 0.35 + r() * 0.5 : 0,
     });
   };
   // Outline and finger creases are sampled separately so the hand stays legible while it moves.
@@ -73,18 +72,12 @@ export function Constellation({ working = false }: { working?: boolean }) {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed = working ? 1.6 : 1;
     const wind = { x: -Math.cos(DIVE), y: -Math.sin(DIVE) }; // the air moves against the dive
-    let mouse: { x: number; y: number } | null = null;
-    let steer = 0;
-    let turning = 0;
     let frame = 0;
     let began = 0;
-    let last = 0;
 
     const paint = (now: number) => {
       began ||= now;
       const t = still ? 60 : (now - began) / 1000;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
       const box = canvas.getBoundingClientRect();
       const { width: w, height: h } = box;
       const dpr = Math.min(devicePixelRatio, 2);
@@ -96,24 +89,14 @@ export function Constellation({ working = false }: { working?: boolean }) {
       ctx.clearRect(0, 0, w, h);
       const s = slot.current!.getBoundingClientRect();
       const side = Math.min(s.width * 1.02, s.height);
-      const shake = still ? 0 : side * 0.0045 * speed;
-      const cx = s.left - box.left + s.width / 2 + (Math.sin(t * 1.1) * 2.2 + Math.sin(t * 7.3)) * shake;
-      const cy = s.top - box.top + s.height / 2 + (Math.sin(t * 0.8 + 1) * 3 + Math.sin(t * 8.9)) * shake;
+      const cx = s.left - box.left + s.width / 2;
+      const cy = s.top - box.top + s.height / 2;
 
-      // Turn towards the visitor's own cursor, within reason, and bank into the turn.
-      let want = 0;
-      if (mouse) {
-        const angle = Math.atan2(mouse.y - box.top - cy, mouse.x - box.left - cx) - DIVE;
-        want = Math.max(-MAX_STEER, Math.min(MAX_STEER, Math.atan2(Math.sin(angle), Math.cos(angle))));
-      }
-      if (!still) {
-        turning += ((want - steer) * 16 - turning * 6.5) * dt;
-        steer += turning * dt;
-      }
+      // One roll on the way in. Once formed, the hand holds still and only the air moves.
       const entry = Math.min(1, t / 2.3);
-      const roll = (still ? 0.25 : 0.32 * Math.sin(t * 0.75)) + turning * 0.45 + (1 - (1 - entry) ** 3 - 1) * Math.PI * 2;
-      const pitch = still ? 0.12 : 0.12 + 0.14 * Math.sin(t * 0.55 + 2);
-      const heading = DIVE + steer + (still ? 0 : 0.05 * Math.sin(t * 0.9));
+      const roll = 0.18 - (still ? 0 : (1 - entry) ** 3) * Math.PI * 2;
+      const pitch = 0.12;
+      const heading = DIVE;
       const [ch, sh, cr, sr, cp, sp] = [Math.cos(heading), Math.sin(heading), Math.cos(roll), Math.sin(roll), Math.cos(pitch), Math.sin(pitch)];
 
       // One path per colour and strength keeps this to a few dozen strokes a frame.
@@ -149,8 +132,8 @@ export function Constellation({ working = false }: { working?: boolean }) {
       for (const p of divers) {
         const join = Math.min(1, Math.max(0, t / 1.6 - p.delay));
         const away = (1 - join) ** 3;
-        const slack = Math.max(0, 0.1 - p.u); // nothing at the fingertip, most along the arm
-        const flap = still ? 0 : Math.sin(t * 9 * speed + p.u * 16 + p.phase * 0.35) * 0.016 * slack * speed;
+        const slack = Math.max(0, -0.42 - p.u); // the hand is rigid, only the arm flutters
+        const flap = still ? 0 : Math.sin(t * 9 * speed + p.u * 16 + p.phase * 0.35) * 0.04 * slack * speed;
         const v0 = p.v + flap;
         const z0 = p.z + flap * 1.8;
         const v = v0 * cr - z0 * sr;
@@ -194,20 +177,12 @@ export function Constellation({ working = false }: { working?: boolean }) {
       paint(now);
       frame = requestAnimationFrame(loop);
     };
-    const move = (e: PointerEvent) => void (mouse = { x: e.clientX, y: e.clientY });
-    const leave = () => void (mouse = null);
     const resized = new ResizeObserver(() => still && paint(performance.now()));
     resized.observe(canvas);
-    if (!still) {
-      frame = requestAnimationFrame(loop);
-      window.addEventListener('pointermove', move);
-      document.documentElement.addEventListener('pointerleave', leave);
-    }
+    if (!still) frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame);
       resized.disconnect();
-      window.removeEventListener('pointermove', move);
-      document.documentElement.removeEventListener('pointerleave', leave);
     };
   }, [working]);
   return (

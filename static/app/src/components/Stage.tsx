@@ -1,6 +1,6 @@
 import { addInstruction, editInstruction, groupMarkers, instructionsFor, sameMarkers, ungroup } from '@core/shared/draft';
 import type { Region } from '@core/shared/schema';
-import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { markerList } from './ui';
 
@@ -92,7 +92,7 @@ export function Stage() {
   const selected = markers.filter((m) => selection.includes(m.number)).map((m) => m.region);
 
   return (
-    <div className="stage-fit" ref={fit}>
+    <div className="stage-fit" ref={fit} style={{ '--ratio': bitmap && bitmap.width / bitmap.height } as CSSProperties}>
       <div
         ref={stage}
         className="stage"
@@ -139,12 +139,15 @@ function Composer({ regions, size }: { regions: Region[]; size: { w: number; h: 
     const { offsetWidth: w, offsetHeight: h } = box.current!;
     const rects = regions.map((r) => ({ l: r.x * size.w, t: r.y * size.h - 28, r: (r.x + r.w) * size.w, b: (r.y + r.h) * size.h }));
     if (!rects.length) return setAt({ left: Math.max(0, (size.w - w) / 2), top: Math.max(0, (size.h - h) / 2) });
+    // Stay clear of the edges when there is room. On a narrow screen it may hang below the picture instead of covering it.
+    const pad = size.w > w + 24 ? 12 : 0;
+    const lowest = matchMedia('(max-width: 860px)').matches ? size.h + 8 : size.h - h - pad;
     // Try each side of every selected region and keep the spot that hides the least of the evidence.
     const spots = [...rects].reverse().flatMap((r) => [[r.l, r.b + 12], [r.r + 12, r.t], [r.l - w - 12, r.t], [r.l, r.t - h - 12]]);
     const hidden = (x: number, y: number) =>
       rects.reduce((sum, r) => sum + Math.max(0, Math.min(x + w, r.r) - Math.max(x, r.l)) * Math.max(0, Math.min(y + h, r.b) - Math.max(y, r.t)), 0);
     const [left, top] = spots
-      .map(([x, y]) => [Math.max(0, Math.min(x, size.w - w)), Math.max(0, Math.min(y, size.h - h))])
+      .map(([x, y]) => [Math.max(pad, Math.min(x, size.w - w - pad)), Math.max(pad, Math.min(y, lowest))])
       .reduce((best, spot) => (hidden(spot[0], spot[1]) < hidden(best[0], best[1]) ? spot : best));
     setAt({ left, top });
   }, [regions.map((r) => Object.values(r).join()).join(';'), size, shared.length]);

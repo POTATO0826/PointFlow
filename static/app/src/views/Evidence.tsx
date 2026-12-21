@@ -55,7 +55,7 @@ export function Evidence() {
 
   const problem = submissionProblem(draft);
   const mac = /Mac/.test(navigator.platform);
-  const hint = draft.markers.length === 0 ? 'Nothing is sent until you submit.' : problem ?? (draft.markers.length > 1 ? `Hold ${mac ? '⌘' : 'Ctrl'} and click markers to give several the same instruction.` : null);
+  const hint = draft.markers.length === 0 ? 'Nothing is sent until you submit.' : problem ?? (draft.markers.length > 1 && !matchMedia('(pointer: coarse)').matches ? `Hold ${mac ? '⌘' : 'Ctrl'} and click markers to give several the same instruction.` : null);
   return (
     <div className={`workspace${dropping ? ' dropping' : ''}`} {...drop}>
       <div className="stage-col">

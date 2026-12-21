@@ -1,5 +1,5 @@
 import type { JiraDraft, Operation } from '@core/shared/schema';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Actions, Check, Crop, OutLink, Pin } from '../components/ui';
 import { call, openLink } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
@@ -50,11 +50,20 @@ export function Jira() {
     setBusy(false);
   };
 
+  // The form can be scrolled far down when the outcome replaces it, so start the outcome at its top.
+  const outcome = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const view = outcome.current?.closest<HTMLElement>('.view');
+    if (!view) return;
+    view.scrollTop = 0;
+    view.focus({ preventScroll: true });
+  }, [create?.status]);
+
   if (create?.status === 'succeeded' || create?.status === 'uncertain' || create?.status === 'pending') {
     const made = create.status === 'succeeded';
     const stuck = r.operations.some((o) => o.type !== 'jira.create' && o.status === 'failed');
     return (
-      <div className="page">
+      <div className="page" ref={outcome}>
         <div className="body">
           <h1 className={made ? 'display' : 'title'}>{made ? `${create.externalKey} is in Jira.` : create.status === 'pending' ? 'Creating the issue.' : 'Jira did not confirm the issue.'}</h1>
           <p className="prose">

@@ -59,6 +59,8 @@ export function Handoff() {
     return 'Copied. Images are only in the download.';
   });
 
+  // With a single round there is nothing to tell apart, so its number would only be noise here. The export keeps it.
+  const line = (text: string) => shown.length > 1 ? text : text.replace(/^Round \d+: (.)/, (_, first: string) => first.toUpperCase());
   const groups = [['Completed', status.completed], ['Pending', status.pending], ['Failed', status.failed], ['Uncertain', status.uncertain], ['Needs a person', status.approval]] as const;
   return (
     <div className="page">
@@ -69,7 +71,7 @@ export function Handoff() {
             {groups.filter(([, items]) => items.length).map(([title, items]) => (
               <section key={title} className="stack tight">
                 <h2>{title}</h2>
-                {items.map((i, n) => <p key={n} className="wrap-text">{i}</p>)}
+                {items.map((i, n) => <p key={n} className="wrap-text">{line(i)}</p>)}
               </section>
             ))}
           </div>

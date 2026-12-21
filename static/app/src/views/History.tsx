@@ -1,5 +1,5 @@
 import type { ActionResult } from '@core/app';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Actions, Check, plural, when } from '../components/ui';
 import { call } from '../lib/api';
 import { useStore } from '../lib/store';
@@ -33,10 +33,12 @@ export function History() {
             const link = s.task!.rounds.find((x) => x.round.id === r.round.linkedRoundId);
             const numbers = [...new Set(r.round.instructions.flatMap((i) => i.markers))].sort((a, b) => a - b);
             return (
-              <article key={r.round.id} className="stack tight">
+              <article key={r.round.id} className="stack">
+                <div>
                 <h2>Round {r.round.number}</h2>
                 <p className="muted">{relation[r.round.relation]}{link && ` of round ${link.round.number}`}, {when(r.round.submittedAt)}</p>
-                {r.round.instructions.map((i) => <p key={i.id} className="wrap-text"><span className="muted num">{i.markers.join(', ')} </span>{i.text}</p>)}
+                </div>
+                <div className="said">{r.round.instructions.map((i) => <Fragment key={i.id}><span className="muted num">{i.markers.join(', ')}</span><p className="wrap-text">{i.text}</p></Fragment>)}</div>
                 {r.operations.filter((o) => o.type === 'jira.create' && o.externalKey).map((o) => <p key={o.id}>Created {o.externalKey}</p>)}
                 <div className="row">
                   <button className="link" onClick={() => (useStore.setState({ roundId: r.round.id }), s.go('findings'))}>Open</button>

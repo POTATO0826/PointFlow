@@ -18,9 +18,13 @@ export function App() {
   useEffect(() => void s.start(), []);
   // Moving to another step puts keyboard and screen reader users at its start.
   const main = useRef<HTMLElement>(null);
+  const nav = useRef<HTMLElement>(null);
   const shown = useRef(s.view);
   useEffect(() => {
     if (shown.current !== s.view) main.current?.focus();
+    // On a narrow screen the steps scroll sideways. Keep the current one in sight.
+    const step = nav.current?.querySelector<HTMLElement>('[aria-current]')?.closest('li');
+    if (step) nav.current!.scrollLeft = step.offsetLeft - 60;
     shown.current = s.view;
   }, [s.view]);
 
@@ -45,7 +49,7 @@ export function App() {
         {s.ai?.ready === false && <span className="sample">{s.ai.reason}</span>}
         <button className="link" aria-current={s.view === 'history' ? 'page' : undefined} onClick={() => s.go('history')}>History</button>
       </header>
-      <nav className={`drop${at < 0 ? ' away' : ''}`} aria-label="Steps" style={{ '--at': Math.max(0, at) } as CSSProperties}>
+      <nav ref={nav} className={`drop${at < 0 ? ' away' : ''}`} aria-label="Steps" style={{ '--at': Math.max(0, at) } as CSSProperties}>
         <span className="faller"><Pointer /></span>
         <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}><TextRoll>{label}</TextRoll></button></li>)}</ol>
       </nav>

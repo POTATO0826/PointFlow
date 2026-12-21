@@ -1,7 +1,7 @@
 import type { Answer, RoundView } from '@core/shared/schema';
 import { useEffect, useState } from 'react';
 import { Constellation } from '../components/Constellation';
-import { Crop, markerList, plural } from '../components/ui';
+import { Actions, Crop, Exhibit, markerList, plural } from '../components/ui';
 import { call } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
 
@@ -15,11 +15,14 @@ export function Findings() {
   if (analysis.status === 'queued' || analysis.status === 'running') return <Waiting title={`Reading ${plural(count, 'region')}.`} since={analysis.startedAt} />;
   if (analysis.status === 'failed')
     return (
-      <div className="wrap stack">
-        <h1 className="title">The analysis did not finish.</h1>
-        <p className="prose">{analysis.error}</p>
-        <p className="muted">Your evidence and instructions are saved.</p>
-        <button className="primary" onClick={() => void s.attempt(async () => s.setTask(await call('retryAnalysis', { taskId: r.round.taskId, roundId: r.round.id })))}>Try again</button>
+      <div className="page">
+        <div className="body stack">
+          <h1 className="title">The analysis did not finish.</h1>
+          <p className="prose">{analysis.error}</p>
+        </div>
+        <Actions note="Your evidence and instructions are saved.">
+          <button className="primary" onClick={() => void s.attempt(async () => s.setTask(await call('retryAnalysis', { taskId: r.round.taskId, roundId: r.round.id })))}>Try again</button>
+        </Actions>
       </div>
     );
 
@@ -27,43 +30,37 @@ export function Findings() {
   const asset = (n: number) => s.task!.rounds.flatMap((x) => x.round.assets).find((x) => x.marker === n)?.assetId;
   const next = r.round.outputs.includes('jira') ? 'jira' : r.round.outputs.includes('confluence') ? 'docs' : 'handoff';
   return (
-    <div className="wrap stack loose fill">
-      <h1 className="title" style={{ maxWidth: '24ch' }}>{a.taskSummary}</h1>
-      <div className="split">
-        <section className="stack loose fill">
-          <h2 className="label">Visible in the evidence</h2>
-          {a.observations.map((o, i) => (
-            <div className="evidence" key={i}>
-              <span className="chip">{o.marker}</span>
-              <div>
-                <Crop assetId={asset(o.marker)} marker={o.marker} />
-                <p className="prose">{o.observation}</p>
-              </div>
+    <div className="page">
+      <div className="body">
+        <h1 className="title" style={{ maxWidth: '26ch' }}>{a.taskSummary}</h1>
+        <div className="split">
+          <section className="stack fill" style={{ gap: 30 }}>
+            <h2>What the evidence shows</h2>
+            <div className="exhibits">
+              {a.observations.map((o, i) => (
+                <Exhibit key={i} n={o.marker} picture={<Crop assetId={asset(o.marker)} marker={o.marker} />}><p className="prose">{o.observation}</p></Exhibit>
+              ))}
             </div>
-          ))}
-        </section>
-        <section className="stack loose fill">
-          <div className="stack">
-            <h2 className="label">Reported, not verified</h2>
-            <p className="prose wrap-text">{a.reportedBehaviour ?? 'No behaviour was reported.'}</p>
-            {a.expectedBehaviour && <p className="prose"><span className="muted">Expected: </span>{a.expectedBehaviour}</p>}
-            {a.reproductionSteps.length > 0 && <ol className="stack" style={{ gap: 6 }}>{a.reproductionSteps.map((x, i) => <li key={i}>{i + 1}. {x}</li>)}</ol>}
-            {a.environment.map((e, i) => <p key={i}><span className="muted">{e.label}: </span>{e.value}</p>)}
-          </div>
-          {a.unknowns.length > 0 && (
-            <div className="stack" style={{ gap: 9 }}>
-              <h2 className="label">Not known</h2>
-              {a.unknowns.map((u, i) => <p key={i}>{u}</p>)}
+          </section>
+          <aside className="stack loose">
+            <div className="stack tight">
+              <h2>What was reported</h2>
+              <p className="prose wrap-text">{a.reportedBehaviour ?? 'No behaviour was reported.'}</p>
+              <p className="muted">Not verified by PointFlow.</p>
+              {a.expectedBehaviour && <p><span className="muted">Expected: </span>{a.expectedBehaviour}</p>}
+              {a.environment.map((e, i) => <p key={i}><span className="muted">{e.label}: </span>{e.value}</p>)}
             </div>
-          )}
-          {(a.questions.length > 0 || a.conflicts.length > 0) && <Questions key={analysis.attemptId} view={r} />}
-          <div className="row">
-            <button className="primary" onClick={() => s.go(next)}>{next === 'jira' ? 'Draft the Jira issue' : next === 'docs' ? 'Check documentation' : 'Hand off'}</button>
-            <button className="link" onClick={() => s.newRound('correction', r)}>Correct this round</button>
-            <button className="link" onClick={() => s.newRound('follow_up', r)}>Add a follow-up</button>
-          </div>
-        </section>
+            {a.reproductionSteps.length > 0 && <div className="stack tight"><h2>Steps to reproduce</h2>{a.reproductionSteps.map((x, i) => <p key={i}>{i + 1}. {x}</p>)}</div>}
+            {a.unknowns.length > 0 && <div className="stack tight"><h2>Not known</h2>{a.unknowns.map((u, i) => <p key={i}>{u}</p>)}</div>}
+          </aside>
+        </div>
+        {(a.questions.length > 0 || a.conflicts.length > 0) && <Questions key={analysis.attemptId} view={r} />}
       </div>
+      <Actions>
+        <button className="link" onClick={() => s.newRound('correction', r)}>Correct this round</button>
+        <button className="link" onClick={() => s.newRound('follow_up', r)}>Add a follow-up</button>
+        <button className="primary" onClick={() => s.go(next)}>{next === 'jira' ? 'Draft the Jira issue' : next === 'docs' ? 'Check documentation' : 'Hand off'}</button>
+      </Actions>
     </div>
   );
 }
@@ -78,13 +75,10 @@ export function Waiting({ title, since }: { title: string; since: string }) {
   }, [refresh]);
   const seconds = Math.max(0, Math.round((now - new Date(since).getTime()) / 1000));
   return (
-    <div className="waiting">
-      <div className="stack" role="status">
-        <h1 className="display">{title}</h1>
-        <p className="prose quiet">You can close PointFlow. The result will be under History.</p>
-        <p className="muted num">{seconds} s</p>
-      </div>
+    <div className="sky">
       <Constellation working />
+      <h1 className="display" role="status">{title}</h1>
+      <p className="prose"><span className="num">{seconds}</span> {seconds === 1 ? 'second' : 'seconds'} so far. You can close PointFlow, and the result will be under History.</p>
     </div>
   );
 }
@@ -114,26 +108,32 @@ function Questions({ view }: { view: RoundView }) {
   const instruction = (id: string) => view.round.instructions.find((i) => i.id === id);
 
   return (
-    <div className="stack fill" style={{ gap: 30 }}>
-      <h2 className="label">{conflicts.length ? 'Needs your decision' : responded ? 'Your answers' : 'Worth answering'}</h2>
+    <section>
+      <h2>{conflicts.length ? 'Needs your decision' : responded ? 'Your answers' : 'Worth answering'}</h2>
       {conflicts.map((c) => (
-        <div key={c.id} className="stack" style={{ gap: 9 }}>
-          <p className="prose">{c.description}</p>
-          {c.instructionIds.map((id) => instruction(id)).filter(Boolean).map((i) => <p key={i!.id} className="muted">{markerList(i!.markers)}: {i!.text}</p>)}
+        <div key={c.id} className="ask">
+          <div className="stack tight">
+            <p className="prose">{c.description}</p>
+            {c.instructionIds.map((id) => instruction(id)).filter(Boolean).map((i) => <p key={i!.id} className="muted">{markerList(i!.markers)}: {i!.text}</p>)}
+          </div>
           <div className="options" role="group" aria-label="Decision">
             {c.options.map((o) => <button key={o} aria-pressed={decisions[c.id] === o} onClick={() => setDecisions({ ...decisions, [c.id]: decisions[c.id] === o ? '' : o })}>{o}</button>)}
           </div>
         </div>
       ))}
       {questions.map((q) => (
-        <div key={q.id} className="stack fill" style={{ gap: 9 }}>
-          <p className="prose">{q.question}</p>
-          <p className="muted">{q.markers.length > 0 && `${markerList(q.markers)}. `}{q.why}</p>
-          <div className="options" role="group" aria-label="Suggested answers">
-            {q.options.map((o) => <button key={o} aria-pressed={answers[q.id] === o} onClick={() => (setAnswers({ ...answers, [q.id]: o }), setUnknown(unknown.filter((x) => x !== q.id)))}>{o}{q.recommended === o && ' (suggested)'}</button>)}
-            <button aria-pressed={unknown.includes(q.id)} onClick={() => (setUnknown(unknown.includes(q.id) ? unknown.filter((x) => x !== q.id) : [...unknown, q.id]), setAnswers({ ...answers, [q.id]: '' }))}>I don't know</button>
+        <div key={q.id} className="ask">
+          <div className="stack tight">
+            <p className="prose">{q.question}</p>
+            <p className="muted">{q.markers.length > 0 && `${markerList(q.markers)}. `}{q.why}</p>
           </div>
-          <label className="field"><input value={answers[q.id] ?? ''} placeholder="Type an answer" aria-label={q.question} maxLength={2000} onChange={(e) => (setAnswers({ ...answers, [q.id]: e.target.value }), setUnknown(unknown.filter((x) => x !== q.id)))} /></label>
+          <div className="stack fill tight">
+            <div className="options" role="group" aria-label="Suggested answers">
+              {q.options.map((o) => <button key={o} aria-pressed={answers[q.id] === o} onClick={() => (setAnswers({ ...answers, [q.id]: o }), setUnknown(unknown.filter((x) => x !== q.id)))}>{o}{q.recommended === o && ' (suggested)'}</button>)}
+              <button aria-pressed={unknown.includes(q.id)} onClick={() => (setUnknown(unknown.includes(q.id) ? unknown.filter((x) => x !== q.id) : [...unknown, q.id]), setAnswers({ ...answers, [q.id]: '' }))}>I don't know</button>
+            </div>
+            <label className="field"><input value={answers[q.id] ?? ''} placeholder="Type an answer" aria-label={q.question} maxLength={2000} onChange={(e) => (setAnswers({ ...answers, [q.id]: e.target.value }), setUnknown(unknown.filter((x) => x !== q.id)))} /></label>
+          </div>
         </div>
       ))}
       <div className="row">
@@ -141,6 +141,6 @@ function Questions({ view }: { view: RoundView }) {
         {!responded && questions.length > 0 && <button className="link" disabled={busy} onClick={() => void send(true)}>Skip all</button>}
         {responded && !Object.values(answers).some(Boolean) && <span className="muted">Skipped. These stay marked as unknown.</span>}
       </div>
-    </div>
+    </section>
   );
 }

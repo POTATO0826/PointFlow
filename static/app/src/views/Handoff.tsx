@@ -2,7 +2,7 @@ import { handoffStatus } from '@core/services/exportService';
 import type { ExportBundle, ExportMode } from '@core/shared/schema';
 import { strToU8, zipSync } from 'fflate';
 import { useState } from 'react';
-import { Check } from '../components/ui';
+import { Actions, Check } from '../components/ui';
 import { call } from '../lib/api';
 import { useStore } from '../lib/store';
 
@@ -61,29 +61,31 @@ export function Handoff() {
 
   const groups = [['Completed', status.completed], ['Pending', status.pending], ['Failed', status.failed], ['Uncertain', status.uncertain], ['Needs a person', status.approval]] as const;
   return (
-    <div className="wrap split">
-      <div className="stack" style={{ gap: 30 }}>
+    <div className="page">
+      <div className="body">
         <h1 className="title">Pass it on, with nothing left to explain.</h1>
-        <p className="prose">Open Knowledge Format is plain Markdown. Another person or agent can continue from it without this conversation.</p>
-        <div className="stack">
-          <Check type="radio" name="mode" checked={mode === 'quick'} onChange={() => setMode('quick')}>Quick<span className="muted"><br />The latest round, its findings and marked regions</span></Check>
-          <Check type="radio" name="mode" checked={mode === 'full'} onChange={() => setMode('full')}>Full history<span className="muted"><br />{rounds.length === 1 ? 'The round' : `All ${rounds.length} rounds`}, answers, decisions and outcomes</span></Check>
-          {hasShots && <Check checked={screenshots} onChange={() => setScreenshots(!screenshots)}>Add the full screenshots</Check>}
+        <div className="split">
+          <div className="stack" style={{ gap: 36 }}>
+            {groups.filter(([, items]) => items.length).map(([title, items]) => (
+              <section key={title} className="stack tight">
+                <h2>{title}</h2>
+                {items.map((i, n) => <p key={n} className="wrap-text">{i}</p>)}
+              </section>
+            ))}
+          </div>
+          <div className="stack">
+            <h2>What goes in the bundle</h2>
+            <Check type="radio" name="mode" checked={mode === 'quick'} onChange={() => setMode('quick')}>Quick<span className="muted"><br />The latest round, its findings and marked regions</span></Check>
+            <Check type="radio" name="mode" checked={mode === 'full'} onChange={() => setMode('full')}>Full history<span className="muted"><br />{rounds.length === 1 ? 'The round' : `All ${rounds.length} rounds`}, answers, decisions and outcomes</span></Check>
+            {hasShots && <Check checked={screenshots} onChange={() => setScreenshots(!screenshots)}>Add the full screenshots</Check>}
+            <p className="prose">Open Knowledge Format is plain Markdown. Another person or agent can continue from it without this conversation.</p>
+          </div>
         </div>
-        <div className="row">
-          <button className="primary" disabled={busy} onClick={() => void download()}>{busy ? 'Preparing' : 'Download bundle'}</button>
-          <button className="link" disabled={busy} onClick={() => void copyText()}>Copy as text</button>
-        </div>
-        <p className="muted" role="status">{done ?? 'A snapshot. It will not follow later changes in Jira or Confluence.'}</p>
       </div>
-      <div className="stack" style={{ gap: 30 }}>
-        {groups.filter(([, items]) => items.length).map(([title, items]) => (
-          <section key={title} className="stack" style={{ gap: 9 }}>
-            <h2 className="label">{title}</h2>
-            {items.map((i, n) => <p key={n} className="wrap-text">{i}</p>)}
-          </section>
-        ))}
-      </div>
+      <Actions note={done ?? 'A snapshot. It will not follow later changes in Jira or Confluence.'}>
+        <button className="link" disabled={busy} onClick={() => void copyText()}>Copy as text</button>
+        <button className="primary" disabled={busy} onClick={() => void download()}>{busy ? 'Preparing' : 'Download bundle'}</button>
+      </Actions>
     </div>
   );
 }

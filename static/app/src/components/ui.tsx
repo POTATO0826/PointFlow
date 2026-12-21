@@ -1,17 +1,26 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useStore } from '../lib/store';
+import { HAND } from './hand';
 
-export const Logo = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+/** The mark: the same hand, pointing down the drop line. */
+export const Pointer = () => (
+  <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
     <defs>
-      <linearGradient id="pf" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0.35" stopColor="#8052ff" />
+      <linearGradient id="pf" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.4" stopColor="#8052ff" />
         <stop offset="1" stopColor="#15846e" />
       </linearGradient>
     </defs>
-    <path d="M3 1v17l5.2-4.6L18 13z" fill="url(#pf)" />
+    <path d={`${HAND}Z`} transform="rotate(180 50 50) translate(7 0)" fill="url(#pf)" />
   </svg>
+);
+
+export const Pin = ({ n }: { n: number }) => <span className="pin" role="img" aria-label={`Marker ${n}`}>{n}</span>;
+
+/** The bottom edge of every step. The last child is the step's one filled button. */
+export const Actions = ({ note, children }: { note?: ReactNode; children: ReactNode }) => (
+  <footer className="actions">{note && <p className="muted" role="status">{note}</p>}{children}</footer>
 );
 
 export const Check = ({ children, type = 'checkbox', ...input }: { children: ReactNode } & InputHTMLAttributes<HTMLInputElement>) => (
@@ -28,6 +37,11 @@ export function Crop({ assetId, marker }: { assetId: string | undefined; marker:
   useEffect(() => void (assetId && load(assetId)), [assetId, load]);
   return url ? <img className="crop" src={url} alt={`Marked region ${marker}`} /> : null;
 }
+
+/** Marker, picture, and what is said about it. */
+export const Exhibit = ({ n, picture, children }: { n: number; picture: ReactNode; children: ReactNode }) => (
+  <div className="exhibit"><Pin n={n} /><div>{picture}</div><div className="stack tight">{children}</div></div>
+);
 
 export const markerList = (ns: number[]) => (ns.length === 1 ? `Marker ${ns[0]}` : `Markers ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`);
 export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { markerList, plural } from '../components/ui';
+import { Actions, markerList, plural } from '../components/ui';
 import { call, openLink } from '../lib/api';
+import { wordDiff } from '../lib/diff';
 import { useRound, useStore } from '../lib/store';
 import { Waiting } from './Findings';
 
@@ -32,40 +33,38 @@ export function Docs() {
     : docs.suggestions.length ? 'PointFlow does not edit pages. Accept a wording to record your decision, then change the page yourself.'
     : docs.withheld ? 'Your access changed after this check, so its results are hidden.' : docs.note;
 
+  const TAG = { same: 'span', old: 'del', new: 'ins' } as const;
   return (
-    <div className="wrap stack loose fill">
-      <div className="split">
-        <div className="stack"><h1 className="title">{title}</h1><p className="prose">{text}</p></div>
-        <form className="stack fill" onSubmit={(e) => (e.preventDefault(), void search())}>
+    <form className="page" onSubmit={(e) => (e.preventDefault(), void search())}>
+      <div className="body">
+        <div className="split">
+          <div className="stack"><h1 className="title">{title}</h1><p className="prose">{text}</p></div>
           <label className="field"><span>Search terms, separated by commas</span><input value={terms} onChange={(e) => setTerms(e.target.value)} /></label>
-          <div className="row">
-            {docs?.status === 'done'
-              ? <><button type="button" className="primary" onClick={() => s.go('handoff')}>Hand off</button><button className="link" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search again'}</button></>
-              : <button className="primary" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search Confluence'}</button>}
-          </div>
-        </form>
+        </div>
+        {docs?.suggestions.map((x) => {
+          const page = docs.pages.find((p) => p.id === x.pageId)!;
+          return (
+            <article key={x.id} className="stack">
+              <div className="row">
+                <h2>{page.title}</h2>
+                <span className="muted">Version {page.version}</span>
+                {page.url && <button type="button" className="link" onClick={() => void openLink(page.url)}>Open page</button>}
+              </div>
+              <p className="revision">{wordDiff(x.original, x.replacement).map((d, i) => { const T = TAG[d.kind]; return <T key={i}>{d.text}</T>; })}</p>
+              <p className="prose">{x.reason}{x.markers.length > 0 && ` Based on ${markerList(x.markers).toLowerCase()}.`}</p>
+              <div className="options" role="group" aria-label="Your review">
+                <button type="button" aria-pressed={x.review === 'accepted'} onClick={() => review(x.id, x.review === 'accepted' ? 'pending' : 'accepted')}>{x.review === 'accepted' ? 'Accepted, not published' : 'Accept wording'}</button>
+                <button type="button" aria-pressed={x.review === 'rejected'} onClick={() => review(x.id, x.review === 'rejected' ? 'pending' : 'rejected')}>{x.review === 'rejected' ? 'Rejected' : 'Reject'}</button>
+              </div>
+            </article>
+          );
+        })}
       </div>
-      {docs?.suggestions.map((x) => {
-        const page = docs.pages.find((p) => p.id === x.pageId)!;
-        return (
-          <article key={x.id} className="stack fill">
-            <div className="row">
-              <h2 className="subtitle">{page.title}</h2>
-              <span className="muted">Version {page.version}</span>
-              {page.url && <button className="link" onClick={() => void openLink(page.url)}>Open page</button>}
-            </div>
-            <div className="change">
-              <div className="stack" style={{ gap: 6 }}><span className="muted">Says now</span><p className="old">{x.original}</p></div>
-              <div className="stack" style={{ gap: 6 }}><span className="muted">Suggested</span><p>{x.replacement}</p></div>
-            </div>
-            <p className="quiet" style={{ maxWidth: '75ch' }}>{x.reason}{x.markers.length > 0 && ` Based on ${markerList(x.markers).toLowerCase()}.`}</p>
-            <div className="options" role="group" aria-label="Your review">
-              <button aria-pressed={x.review === 'accepted'} onClick={() => review(x.id, x.review === 'accepted' ? 'pending' : 'accepted')}>{x.review === 'accepted' ? 'Accepted, not published' : 'Accept wording'}</button>
-              <button aria-pressed={x.review === 'rejected'} onClick={() => review(x.id, x.review === 'rejected' ? 'pending' : 'rejected')}>{x.review === 'rejected' ? 'Rejected' : 'Reject'}</button>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+      <Actions>
+        {docs?.status === 'done'
+          ? <><button className="link" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search again'}</button><button type="button" className="primary" onClick={() => s.go('handoff')}>Hand off</button></>
+          : <><button type="button" className="link" onClick={() => s.go('handoff')}>Skip to handoff</button><button className="primary" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search Confluence'}</button></>}
+      </Actions>
+    </form>
   );
 }

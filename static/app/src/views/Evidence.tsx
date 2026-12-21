@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { Constellation } from '../components/Constellation';
 import { Stage } from '../components/Stage';
-import { Crop, plural } from '../components/ui';
+import { Actions, Crop, Pin, plural } from '../components/ui';
 import { fromAttachment, useStore } from '../lib/store';
 
 const relationText = { initial: '', follow_up: 'Follow-up to', correction: 'Correcting', restoration: 'Restoring from' };
@@ -38,32 +38,32 @@ export function Evidence() {
 
   if (!draft.images.length && !draft.previousMarkers.length)
     return (
-      <div className={`hero${dropping ? ' dropping' : ''}`} {...drop}>
-        <div>
-          <h1 className="display">Point at the problem.</h1>
-          <p className="prose">Mark what matters on a screenshot and say what you need. PointFlow drafts the Jira issue, finds the documentation that is out of date, and packs it all up for the next person or agent.</p>
-          <button className="primary" onClick={() => input.current?.click()}>Choose a screenshot</button>
-          <div className="sources">
-            {attachments.length > 0 ? (
-              <>
-                <p className="muted">Or start from one attached to this {host?.product === 'jira' ? 'issue' : 'page'}:</p>
-                {attachments.slice(0, 5).map((a) => <button key={a.id} className="link" onClick={() => useAttachment(a)}>{a.name}</button>)}
-              </>
-            ) : <p className="muted">You can also drop or paste one here.</p>}
-          </div>
-          {picker}
-        </div>
+      <div className={`sky${dropping ? ' dropping' : ''}`} {...drop}>
         <Constellation />
+        <h1 className="display">Point at<br />the problem.</h1>
+        <div className="sky-foot">
+          <p className="prose">Mark what matters on a screenshot and say what you need. PointFlow drafts the Jira issue, finds the documentation that is out of date, and packs it up for the next person or agent.</p>
+          <div className="stack">
+            <button className="primary" onClick={() => input.current?.click()}>Choose a screenshot</button>
+            <div className="sources">
+              <span className="muted">{attachments.length ? `Attached to this ${host?.product === 'jira' ? 'issue' : 'page'}:` : 'Or drop or paste one here.'}</span>
+              {attachments.slice(0, 5).map((a) => <button key={a.id} className="link" onClick={() => useAttachment(a)}>{a.name}</button>)}
+            </div>
+          </div>
+        </div>
+        {picker}
       </div>
     );
 
   const problem = submissionProblem(draft);
+  const mac = /Mac/.test(navigator.platform);
+  const hint = draft.markers.length === 0 ? 'Nothing is sent until you submit.' : problem ?? (draft.markers.length > 1 ? `Hold ${mac ? '⌘' : 'Ctrl'} and click markers to give several the same instruction.` : null);
   return (
     <div className={`workspace${dropping ? ' dropping' : ''}`} {...drop}>
       <div className="stage-col">
         <div className="shots" role="tablist" aria-label="Screenshots">
           {draft.images.map((i) => (
-            <span key={i.id} className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
+            <span key={i.id}>
               <button role="tab" aria-selected={i.id === s.activeImage} onClick={() => useStore.setState({ activeImage: i.id, selection: [], composerOpen: false })}>{i.name}</button>
               {i.id === s.activeImage && (
                 <button className="icon" aria-label={`Remove ${i.name}`} onClick={() => (s.setDraft((d) => removeImage(d, i.id)), useStore.setState({ activeImage: draft.images.find((x) => x.id !== i.id)?.id ?? null, selection: [], composerOpen: false }))}><X size={15} /></button>
@@ -71,40 +71,34 @@ export function Evidence() {
             </span>
           ))}
           <button className="link" onClick={() => input.current?.click()}>Add screenshot</button>
-          {attachments.slice(0, 3).map((a) => <button key={a.id} className="link muted" onClick={() => useAttachment(a)}>Add {a.name}</button>)}
+          {attachments.slice(0, 3).map((a) => <button key={a.id} className="link" onClick={() => useAttachment(a)}>Add {a.name}</button>)}
           {s.activeImage && <button className="link" onClick={() => s.mark({ x: 0, y: 0, w: 1, h: 1 })}>Mark whole screenshot</button>}
           {picker}
         </div>
-        {s.activeImage ? <Stage /> : (
-          <div className="stage-fit"><p className="prose quiet">Pick an earlier marker on the right, or add a new screenshot to mark.</p></div>
-        )}
+        {s.activeImage ? <Stage /> : <div className="stage-fit"><h1 className="title">Pick an earlier marker, or add a new screenshot.</h1></div>}
       </div>
 
       <aside className="side" aria-label="Markers">
-        <div className="side-scroll">
-          {intro && <p className="label" style={{ paddingBottom: 12 }}>{intro}</p>}
-          {!draft.markers.length && s.activeImage && <p className="prose quiet">Drag across the screenshot to mark a region. Nothing is sent until you submit.</p>}
-          {draft.markers.map((m) => {
-            const said = instructionsFor(draft, m.number);
-            const group = draft.groups.find((g) => g.markers.includes(m.number));
-            return (
-              <button key={m.number} className="marker-row" onClick={() => useStore.setState({ activeImage: m.imageId, selection: [m.number], composerOpen: true })}>
-                <span className={`chip${s.selection.includes(m.number) ? ' on' : ''}`}>{m.number}</span>
-                <span className="wrap-text">
-                  {said.length ? said.map((i) => i.text).join('\n') : <span className="muted">Needs an instruction</span>}
-                  {group && <span className="muted">{'\n'}Grouped with {group.markers.filter((n) => n !== m.number).join(', ')}</span>}
-                </span>
-              </button>
-            );
-          })}
-          {draft.previousMarkers.length > 0 && <Earlier />}
-        </div>
-        <div className="side-foot">
-          {draft.markers.length > 1 && <p className="muted">{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'}-click markers to give several the same instruction.</p>}
-          {problem && draft.markers.length > 0 && <p>{problem}</p>}
-          <button className="primary" disabled={!!problem || s.ai?.ready === false} onClick={s.prepare}>Review {draft.markers.length ? plural(draft.markers.length, 'marker') : 'request'}</button>
-        </div>
+        {intro && <h2>{intro}</h2>}
+        {!draft.markers.length && s.activeImage && <p className="prose">Drag across the screenshot to mark a region, then say what should happen.</p>}
+        {draft.markers.map((m) => {
+          const said = instructionsFor(draft, m.number);
+          const group = draft.groups.find((g) => g.markers.includes(m.number));
+          return (
+            <button key={m.number} className="note" onClick={() => useStore.setState({ activeImage: m.imageId, selection: [m.number], composerOpen: true })}>
+              <Pin n={m.number} />
+              <span className="wrap-text">
+                {said.length ? said.map((i) => i.text).join('\n') : <span className="muted">Needs an instruction</span>}
+                {group && <span className="muted">{'\n'}Grouped with {group.markers.filter((n) => n !== m.number).join(', ')}</span>}
+              </span>
+            </button>
+          );
+        })}
+        {draft.previousMarkers.length > 0 && <Earlier />}
       </aside>
+      <Actions note={hint}>
+        <button className="primary" disabled={!!problem || s.ai?.ready === false} onClick={s.prepare}>Review {draft.markers.length ? plural(draft.markers.length, 'marker') : 'request'}</button>
+      </Actions>
     </div>
   );
 }
@@ -121,14 +115,14 @@ function Earlier() {
     setOpen(null);
   };
   return (
-    <div style={{ paddingTop: 24 }}>
+    <div style={{ paddingTop: 12 }}>
       <p className="muted">From earlier rounds</p>
       {rows.map(({ m, round }) => {
         const said = instructionsFor(draft, m.number);
         return (
-          <div key={m.number} className="marker-row">
-            <span className="chip">{m.number}</span>
-            <div className="stack" style={{ gap: 8 }}>
+          <div key={m.number} className="note">
+            <Pin n={m.number} />
+            <div className="stack tight">
               <Crop assetId={round.assets.find((a) => a.marker === m.number)?.assetId} marker={m.number} />
               {said.map((i) => (
                 <span key={i.id} className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>

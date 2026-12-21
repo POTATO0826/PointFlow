@@ -113,7 +113,7 @@ export function Stage() {
           const count = instructionsFor(draft, m.number).length;
           return (
             <div key={m.number} className={`region${selection.includes(m.number) ? ' on' : ''}${count ? '' : ' silent'}${m.region.y * size.h < 28 ? ' at-top' : ''}`} style={pct(m.region)}>
-              <button className="tag" aria-pressed={selection.includes(m.number)} aria-label={`Marker ${m.number}, ${count ? `${count} instructions` : 'no instruction yet'}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => pick(m.number, e)}>
+              <button className="pin" aria-pressed={selection.includes(m.number)} aria-label={`Marker ${m.number}, ${count ? `${count} instructions` : 'no instruction yet'}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => pick(m.number, e)}>
                 {m.number}
               </button>
             </div>

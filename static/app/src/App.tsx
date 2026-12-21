@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Logo } from './components/ui';
+import { type CSSProperties, useEffect } from 'react';
+import { Actions, Pointer } from './components/ui';
 import { type View, useRound, useStore } from './lib/store';
 import { Docs } from './views/Docs';
 import { Evidence } from './views/Evidence';
@@ -17,32 +17,33 @@ export function App() {
   const round = useRound();
   useEffect(() => void s.start(), []);
 
-  if (s.boot === 'loading') return <div className="wrap"><p className="muted" role="status">Opening PointFlow.</p></div>;
+  if (s.boot === 'loading') return <div className="page"><p className="muted" role="status">Opening PointFlow.</p></div>;
   if (s.boot === 'failed')
-    return <div className="wrap stack"><h1 className="title">PointFlow could not open.</h1><p className="prose">{s.bootError}</p><button className="primary" onClick={() => void s.start()}>Try again</button></div>;
+    return <div className="page"><div className="body stack"><h1 className="title">PointFlow could not open.</h1><p className="prose">{s.bootError}</p></div><Actions><button className="primary" onClick={() => void s.start()}>Try again</button></Actions></div>;
 
   const analysed = round?.state.analysis.status === 'done';
   const available = (v: View) => v === 'evidence' || (v === 'findings' && !!round) || (analysed && v !== 'findings');
   const Current = VIEWS[s.view];
   const { context } = s.loaded!;
   const simulated = round?.state.analysis.simulated && s.view !== 'evidence' && s.view !== 'history';
+  const at = STEPS.findIndex(([v]) => v === (s.view === 'review' ? 'evidence' : s.view));
+  // Nothing marked yet and nothing submitted: no steps to show.
+  const openSky = s.view === 'evidence' && !s.draft.images.length && !s.draft.previousMarkers.length;
   return (
-    <div className="app">
-      <header className="nav">
-        <span className="brand"><Logo />PointFlow</span>
-        <span className="nav-context" title={context.title}>{context.product === 'jira' && `${context.key} `}{context.title}</span>
-        <nav className="steps" aria-label="Steps">
-          {STEPS.map(([v, label]) => <button key={v} disabled={!available(v)} aria-current={s.view === v || (v === 'evidence' && s.view === 'review') ? 'page' : undefined} onClick={() => s.go(v)}>{label}</button>)}
-          <button aria-current={s.view === 'history' ? 'page' : undefined} onClick={() => s.go('history')}>History</button>
-        </nav>
+    <div className={`app${openSky ? ' open-sky' : ''}`}>
+      <header className="top">
+        <span className="brand">PointFlow</span>
+        <span className="context" title={context.title}>{context.product === 'jira' && `${context.key} `}{context.title}</span>
+        {s.preview ? <span className="sample">Local preview, fictional data, no AI model</span> : simulated && <span className="sample">Simulated. No AI model has looked at this evidence.</span>}
+        {s.ai?.ready === false && <span className="sample">{s.ai.reason}</span>}
+        <button className="link" aria-current={s.view === 'history' ? 'page' : undefined} onClick={() => s.go('history')}>History</button>
       </header>
-      <div className="band">
-        {s.preview && <p>Local preview with fictional data. Nothing reaches Atlassian or an AI model.</p>}
-        {!s.preview && simulated && <p>Simulated. No AI model has looked at this evidence.</p>}
-        {s.ai?.ready === false && <p>{s.ai.reason}</p>}
-        {s.notice && <div className="notice" role="alert">{s.notice}<button className="link" onClick={() => s.notify(null)}>Dismiss</button></div>}
-      </div>
+      <nav className={`drop${at < 0 ? ' away' : ''}`} aria-label="Steps" style={{ '--at': Math.max(0, at) } as CSSProperties}>
+        <span className="faller"><Pointer /></span>
+        <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}>{label}</button></li>)}</ol>
+      </nav>
       <main className="view" key={`${s.view}-${s.roundId}`}><Current /></main>
+      {s.notice && <div className="notice" role="alert">{s.notice}<button className="link" onClick={() => s.notify(null)}>Dismiss</button></div>}
     </div>
   );
 }

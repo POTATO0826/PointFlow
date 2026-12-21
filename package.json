@@ -1,0 +1,35 @@
+{
+  "name": "pointflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visual evidence to actionable work across Jira and Confluence. Atlassian Forge app.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "npm --prefix static/app run dev",
+    "build": "npm run build:backend && npm --prefix static/app run build",
+    "typecheck": "tsc --noEmit -p . && npm --prefix static/app run typecheck",
+    "test": "vitest run",
+    "setup": "npm install && npm --prefix static/app install",
+    "deploy": "npm run typecheck && npm test && npm run build && npx --yes @forge/cli deploy",
+    "build:backend": "node scripts/build-backend.mjs"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "^1.10.0",
+    "@earendil-works/pi-ai": "^1.10.0",
+    "@forge/api": "^8.6.1",
+    "@forge/events": "^3.0.13",
+    "@forge/kvs": "^2.1.5",
+    "@forge/resolver": "^2.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

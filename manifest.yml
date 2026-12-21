@@ -1,0 +1,73 @@
+app:
+  # `forge register` writes the real id here.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 1024
+    architecture: arm64
+  # Prebuilt by scripts/build-backend.mjs. Forge's default webpack step breaks the
+  # dynamic node: imports in the Pi runtime, and the app would crash on start.
+  package:
+    bundler: manual@2026
+    path: dist
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+modules:
+  jira:issueAction:
+    - key: pointflow-jira
+      title: Open PointFlow
+      resource: main
+      viewportSize: max
+      resolver:
+        function: resolver
+  confluence:contentAction:
+    - key: pointflow-confluence
+      title: Open PointFlow
+      resource: main
+      viewportSize: max
+      resolver:
+        function: resolver
+  # Lets a create request that never got an answer be found again with JQL.
+  jira:entityProperty:
+    - key: pointflow-operation
+      entityType: issue
+      propertyKey: pointflow-operation
+      values:
+        - path: operationId
+          type: string
+  consumer:
+    - key: agent-consumer
+      queue: pointflow-agent
+      function: agent-worker
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: agent-worker
+      handler: index.agentWorker
+      timeoutSeconds: 420
+
+resources:
+  - key: main
+    path: static/app/dist
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - search:confluence
+    - read:page:confluence
+    - read:attachment:confluence
+    - readonly:content.attachment:confluence
+  content:
+    styles:
+      - unsafe-inline
+  external:
+    fetch:
+      backend:
+        # Approved crops and instructions go to Claude, and nowhere else.
+        - api.anthropic.com

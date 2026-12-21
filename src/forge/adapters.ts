@@ -3,9 +3,8 @@ import { Queue } from '@forge/events';
 import { WhereConditions, kvs } from '@forge/kvs';
 import { randomUUID } from 'node:crypto';
 import type { AgentProvider } from '../agent/provider';
-import { createPiProvider } from '../agent/piProvider';
-import { simulatedProvider } from '../agent/simulatedProvider';
-import { type AtlassianClient, type Clock, type HttpRequest, type HttpResponse, type Job, type KV, type SafePath, UserError } from '../services/ports';
+import { chooseProvider } from '../agent/chooseProvider';
+import { type AtlassianClient, type Clock, type HttpRequest, type HttpResponse, type Job, type KV, type SafePath } from '../services/ports';
 
 export const forgeKv: KV = {
   get: (key) => kvs.get(key),
@@ -85,12 +84,5 @@ export const push = async (job: Job) => {
 };
 
 let cached: AgentProvider | undefined;
-/** Simulation has to be switched on by name. A missing key is an error, never a silent fallback. */
-export function provider(): AgentProvider {
-  if (cached) return cached;
-  if (process.env.AI_PROVIDER === 'simulated') return (cached = simulatedProvider);
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new UserError('AI is not connected yet. An admin needs to set ANTHROPIC_API_KEY for this app.', 'unavailable');
-  return (cached = createPiProvider({ apiKey, model: process.env.AI_MODEL || 'claude-opus-5-5' }));
-}
+export const provider = (): AgentProvider => (cached ??= chooseProvider(process.env));
 export const dailyLimit = () => Number(process.env.AI_DAILY_LIMIT) || 100;

@@ -31,7 +31,7 @@ forge login
 npm run setup
 forge register PointFlow          # writes your app id into manifest.yml
 npm run build
-forge variables set --encrypt ANTHROPIC_API_KEY
+forge variables set --encrypt OPENAI_API_KEY
 forge deploy
 forge install --product jira
 forge install --product confluence
@@ -41,10 +41,10 @@ forge install --product confluence
 
 | Variable | Purpose |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Required for analysis. Usage is billed to its owner. |
-| `AI_MODEL` | Defaults to `claude-opus-5-5`. |
+| `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | One is required for analysis. Usage is billed to its owner. If both are set, OpenAI is used unless `AI_PROVIDER` says otherwise. |
+| `AI_MODEL` | Defaults to `gpt-6.2-sol` for OpenAI and `claude-opus-5-5` for Anthropic. |
 | `AI_DAILY_LIMIT` | Analyses per day across the installation. Defaults to 100. |
-| `AI_PROVIDER` | Set to `simulated` to run without a model. Results are labelled as simulated. |
+| `AI_PROVIDER` | `openai` or `anthropic` to choose explicitly. Set to `simulated` to run without a model. Results are labelled as simulated. |
 
 Then open a Jira issue and expand **PointFlow** in the details on the right, or choose **Open PointFlow** from the issue's ••• menu. On a Confluence page, use the page's ••• menu.
 

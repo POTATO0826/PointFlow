@@ -77,4 +77,6 @@ permissions:
   external:
     fetch:
       backend:
+        # Only the one whose key is set is ever contacted.
+        - address: api.openai.com
         - address: api.anthropic.com

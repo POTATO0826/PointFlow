@@ -1,6 +1,7 @@
 import { Agent, type AgentTool } from '@earendil-works/pi-agent-core';
 import { createModels, type ImageContent } from '@earendil-works/pi-ai';
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
+import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { z } from 'zod';
 import { AnalysisSchema, DocReviewOutputSchema } from '../shared/schema';
 import { validateAnalysis, validateDocReview } from '../shared/validate';
@@ -20,15 +21,15 @@ const jsonSchema = (s: z.ZodType) => {
 };
 
 /**
- * Runs the Pi agent runtime inside the Forge function. Pi drives the loop; Claude reads the images.
+ * Runs the Pi agent runtime inside the Forge function. Pi drives the loop; an OpenAI or Claude model reads the images.
  * The agent has exactly one tool, which hands back structured output. It has no way to read or
  * write Jira or Confluence, so nothing it sees in a screenshot can cause an external change.
  */
-export function createPiProvider(options: { apiKey: string; model: string }): AgentProvider {
+export function createPiProvider(options: { vendor: 'openai' | 'anthropic'; keyName: string; apiKey: string; model: string }): AgentProvider {
   const models = createModels();
-  models.setProvider(anthropicProvider());
-  const model = models.getModel('anthropic', options.model);
-  if (!model) throw new UserError(`AI_MODEL "${options.model}" is not a model Pi knows.`, 'unavailable');
+  models.setProvider(options.vendor === 'openai' ? openaiProvider() : anthropicProvider());
+  const model = models.getModel(options.vendor, options.model);
+  if (!model) throw new UserError(`AI_MODEL "${options.model}" is not a model Pi knows for ${options.vendor}.`, 'unavailable');
   if (!model.input.includes('image')) throw new UserError(`AI_MODEL "${options.model}" cannot read images.`, 'unavailable');
 
   async function run<T>(systemPrompt: string, text: string, images: ImageContent[], toolName: string, description: string, schema: z.ZodType, validate: (raw: unknown) => T): Promise<T> {
@@ -60,7 +61,7 @@ export function createPiProvider(options: { apiKey: string; model: string }): Ag
       clearTimeout(timer);
     }
     if (output) return (output as { value: T }).value;
-    throw explain(failure(agent));
+    throw explain(failure(agent), options);
   }
 
   return {
@@ -92,12 +93,14 @@ function failure(agent: Agent): { reason: string; message: string } | null {
 }
 
 /** Maps provider errors to something a user or admin can act on, without echoing raw payloads. */
-function explain(f: { reason: string; message: string } | null): UserError {
+function explain(f: { reason: string; message: string } | null, { keyName, model }: { keyName: string; model: string }): UserError {
   if (!f) return new UserError('The model did not return a usable result. Nothing was changed. Try again.', 'unavailable');
   if (f.reason === 'aborted') return new UserError('The model took too long to answer. Try again, or send fewer regions.', 'unavailable');
-  if (/\b401\b|authentication_error/.test(f.message)) return new UserError('The AI key was rejected. An admin needs to update ANTHROPIC_API_KEY.', 'unavailable');
-  if (/credit balance/.test(f.message)) return new UserError('The AI account has no credit left.', 'unavailable');
+  if (/\b401\b|authentication_error|invalid_api_key/.test(f.message)) return new UserError(`The AI key was rejected. An admin needs to update ${keyName}.`, 'unavailable');
+  // OpenAI reports an empty account as a 429, so this comes before the rate limit.
+  if (/credit balance|insufficient_quota|exceeded your current quota/.test(f.message)) return new UserError('The AI account has no credit left.', 'unavailable');
   if (/\b(429|529)\b|rate_limit|overloaded/.test(f.message)) return new UserError('The model is busy. Try again in a minute.', 'unavailable');
+  if (/model_not_found|does not have access|must be verified/.test(f.message)) return new UserError(`The AI account cannot use ${model}. An admin can choose another with AI_MODEL.`, 'unavailable');
   if (/refusal/i.test(f.message)) return new UserError('The model declined to analyse this evidence.', 'unavailable');
   return new UserError('The model request failed. Nothing was changed. Try again.', 'unavailable');
 }

@@ -10,7 +10,7 @@ Last updated 21 December 2026.
 | Confluence: search, comparison, suggestions, access changes | Tested against a fake Confluence only |
 | Accessibility | All 11 screens pass axe (WCAG 2.2 AA rules) in the local preview. Not tested with a real screen reader. |
 | Quick and full export | Tested; quick download checked in the preview |
-| Pi agent and Claude API | Request format and validation tested against a stub. The live API was reached with an invalid key, which it rejected as expected. **No real screenshot has been analysed yet.** |
+| Pi agent with OpenAI or Claude | Request format and validation tested against stubs of both APIs. **No real screenshot has been analysed yet.** |
 | Forge manifest and backend bundle | Registered and deployed to the development environment on 21 December. `forge lint` reports no issues. Installed on a Jira test site. **Not yet opened and tested inside Jira. Confluence is not enabled on that site.** |
 
 ## Not implemented

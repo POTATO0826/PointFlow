@@ -20,6 +20,13 @@ const jsonSchema = (s: z.ZodType) => {
   return rest;
 };
 
+/** The key works, but not for this model. */
+export class ModelUnavailable extends UserError {
+  constructor(readonly model: string) {
+    super(`The AI account cannot use ${model}. An admin can choose another with AI_MODEL.`, 'unavailable');
+  }
+}
+
 /**
  * Runs the Pi agent runtime inside the Forge function. Pi drives the loop; an OpenAI or Claude model reads the images.
  * The agent has exactly one tool, which hands back structured output. It has no way to read or
@@ -100,7 +107,7 @@ function explain(f: { reason: string; message: string } | null, { keyName, model
   // OpenAI reports an empty account as a 429, so this comes before the rate limit.
   if (/credit balance|insufficient_quota|exceeded your current quota/.test(f.message)) return new UserError('The AI account has no credit left.', 'unavailable');
   if (/\b(429|529)\b|rate_limit|overloaded/.test(f.message)) return new UserError('The model is busy. Try again in a minute.', 'unavailable');
-  if (/model_not_found|does not have access|must be verified/.test(f.message)) return new UserError(`The AI account cannot use ${model}. An admin can choose another with AI_MODEL.`, 'unavailable');
+  if (/model_not_found|does not have access|must be verified/.test(f.message)) return new ModelUnavailable(model);
   if (/refusal/i.test(f.message)) return new UserError('The model declined to analyse this evidence.', 'unavailable');
   return new UserError('The model request failed. Nothing was changed. Try again.', 'unavailable');
 }

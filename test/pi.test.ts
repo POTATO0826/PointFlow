@@ -68,9 +68,10 @@ describe('Pi runtime', () => {
 });
 
 /** The same, for OpenAI's Responses API. */
-async function openai(replies: (object | { status: number; body: object })[]) {
+async function openai(replies: (object | { status: number; body: object })[], models?: string[]) {
   const requests: any[] = [];
   server = createServer((req, res) => {
+    if (req.url === '/v1/models') return void res.writeHead(models ? 200 : 403, { 'content-type': 'application/json' }).end(JSON.stringify({ data: (models ?? []).map((id) => ({ id })) }));
     let raw = '';
     req.on('data', (c) => (raw += c)).on('end', () => {
       requests.push({ url: req.url, auth: req.headers.authorization, ...JSON.parse(raw) });
@@ -126,6 +127,32 @@ describe('OpenAI', () => {
     server!.close();
     await openai(refused(404, 'model_not_found', 'The model does not exist or you do not have access to it. model_not_found'));
     await expect(provider().analyse(input())).rejects.toThrow('The AI account cannot use gpt-6.2-sol.');
+  });
+  const closed = refused(404, 'model_not_found', 'The model does not exist or you do not have access to it. model_not_found')[0];
+  it('moves to the best model the account can use, and says which one answered', async () => {
+    const requests = await openai([closed, closed, analysis(), analysis()], ['gpt-4.1', 'whisper-1', 'gpt-6-sol', 'gpt-5']);
+    const p = provider();
+    expect((await p.analyse(input())).taskSummary).toBe(analysis().taskSummary);
+    expect(p.name).toBe('pi/gpt-5');
+    await p.analyse(input()); // later runs start with the one that worked
+    expect(requests.map((r) => r.model)).toEqual(['gpt-6.2-sol', 'gpt-6-sol', 'gpt-5', 'gpt-5']);
+  });
+  it('sends a usable request to a model that does not reason', async () => {
+    const requests = await openai([closed, analysis()], ['gpt-4.1']);
+    await provider().analyse(input());
+    expect(requests[1].model).toBe('gpt-4.1');
+    expect(requests[1].reasoning?.effort).toBeUndefined();
+    expect(requests[1].store).toBe(false);
+  });
+  it('keeps to a model an admin chose, and lists the ones that would work', async () => {
+    const requests = await openai([closed], ['gpt-5', 'gpt-4.1']);
+    await expect(chooseProvider({ OPENAI_API_KEY: 'sk-test', AI_MODEL: 'gpt-6.3-astra' }).analyse(input())).rejects.toThrow('It can use gpt-5, gpt-4.1.');
+    expect(requests).toHaveLength(1);
+  });
+  it('stops when the account can use none of them', async () => {
+    const requests = await openai([closed], ['whisper-1']);
+    await expect(provider().analyse(input())).rejects.toThrow(/cannot use any model PointFlow supports/);
+    expect(requests).toHaveLength(1);
   });
   it('tells an empty account apart from a busy model', async () => {
     await openai(refused(429, 'insufficient_quota', 'You exceeded your current quota, please check your plan and billing details.'));

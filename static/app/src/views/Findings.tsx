@@ -57,7 +57,7 @@ export function Findings() {
         </div>
         {(a.questions.length > 0 || a.conflicts.length > 0) && <Questions key={analysis.attemptId} view={r} />}
       </div>
-      <Actions>
+      <Actions note={!analysis.simulated && `Read by ${analysis.provider.replace('pi/', '')}.`}>
         <button className="link" onClick={() => s.newRound('correction', r)}>Correct this round</button>
         <button className="link" onClick={() => s.newRound('follow_up', r)}>Add a follow-up</button>
         <button className="primary" onClick={() => s.go(next)}>{next === 'jira' ? 'Draft the Jira issue' : next === 'docs' ? 'Check documentation' : 'Hand off'}</button>

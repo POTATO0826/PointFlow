@@ -85,7 +85,7 @@ export function Review() {
           </aside>
         </div>
       </div>
-      <Actions note={ai?.ready && `${ai.simulated ? 'Simulation is on, so no AI model will be used.' : `Goes to ${ai.name.replace('pi/', '')} and is stored with this task.`}${s.task && s.relation !== 'initial' ? ' Earlier rounds are included.' : ''}`}>
+      <Actions note={ai?.ready && `${ai.simulated ? 'Simulation is on, so no AI model will be used.' : `Goes to ${ai.name.startsWith('pi/claude') ? 'Anthropic' : 'OpenAI'} and is stored with this task.`}${s.task && s.relation !== 'initial' ? ' Earlier rounds are included.' : ''}`}>
         <button className="link" disabled={s.submitting} onClick={() => s.go('evidence')}>Keep editing</button>
         <button className="primary" disabled={s.submitting} onClick={() => void s.submit({ contextText, includeContext, fullScreenshots: full, outputs })}>{s.submitting ? 'Sending' : 'Submit for analysis'}</button>
       </Actions>

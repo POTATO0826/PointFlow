@@ -104,7 +104,7 @@ export class AgentService {
         answers: state.answers.map((a) => ({ ...a, question: previous?.questions.find((q) => q.id === a.questionId)?.question ?? '' })),
         decisions: state.decisions.map((d) => ({ ...d, conflict: previous?.conflicts.find((c) => c.id === d.conflictId)?.description ?? '' })),
       });
-      await this.patchAnalysis(job, (a) => ({ ...a, status: 'done', result, finishedAt: this.now() }));
+      await this.patchAnalysis(job, (a) => ({ ...a, status: 'done', result, provider: this.provider().name, finishedAt: this.now() }));
       if (round.number === 1) await this.tasks.setTitle(accountId, taskId, result.taskSummary);
     } catch (e) {
       await this.patchAnalysis(job, (a) => ({ ...a, status: 'failed', error: friendly(e), finishedAt: this.now() }));
@@ -124,7 +124,7 @@ export class AgentService {
         id: `s${i + 1}`, passageId: s.passageId, pageId: docs.passages.find((p) => p.id === s.passageId)!.pageId,
         original: s.originalQuote, replacement: s.replacement, reason: s.reason, markers: s.markers, review: 'pending' as const, reviewedAt: null,
       }));
-      await patch({ status: 'done', suggestions, note: out.note, finishedAt: this.now() });
+      await patch({ status: 'done', suggestions, note: out.note, provider: this.provider().name, finishedAt: this.now() });
     } catch (e) {
       await patch({ status: 'failed', error: friendly(e), finishedAt: this.now() });
     }

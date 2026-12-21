@@ -1,10 +1,11 @@
 import { UserError } from '../services/ports';
+import { OPENAI_MODELS, createOpenAiProvider } from './openaiProvider';
 import { createPiProvider } from './piProvider';
 import type { AgentProvider } from './provider';
 import { simulatedProvider } from './simulatedProvider';
 
 const DEFAULTS = {
-  openai: { keyName: 'OPENAI_API_KEY', model: 'gpt-6.2-sol' },
+  openai: { keyName: 'OPENAI_API_KEY', model: OPENAI_MODELS[0] },
   anthropic: { keyName: 'ANTHROPIC_API_KEY', model: 'claude-opus-5-5' },
 } as const;
 export type Vendor = keyof typeof DEFAULTS;
@@ -24,5 +25,7 @@ export function chooseProvider(env: Record<string, string | undefined>): AgentPr
   if (!apiKey) throw new UserError(`AI is not connected yet. An admin needs to set ${keyName} for this app.`, 'unavailable');
   // Pi treats any other value as a ChatGPT sign-in, and then leaves out the limit on output tokens.
   if (vendor === 'openai' && !apiKey.startsWith('sk-')) throw new UserError('OPENAI_API_KEY does not look right. An OpenAI API key starts with sk-.', 'unavailable');
-  return createPiProvider({ vendor, keyName, apiKey, model: env.AI_MODEL?.trim() || model });
+  const pinned = env.AI_MODEL?.trim() || undefined;
+  if (vendor === 'openai') return createOpenAiProvider({ keyName, apiKey, pinned });
+  return createPiProvider({ vendor, keyName, apiKey, model: pinned ?? model });
 }

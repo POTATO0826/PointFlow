@@ -61,10 +61,11 @@ export function Evidence() {
   return (
     <div className={`workspace${dropping ? ' dropping' : ''}`} {...drop}>
       <div className="stage-col">
-        <div className="shots" role="tablist" aria-label="Screenshots">
+        <h1 className="sr">Mark the evidence</h1>
+        <div className="shots" role="group" aria-label="Screenshots">
           {draft.images.map((i) => (
             <span key={i.id}>
-              <button role="tab" aria-selected={i.id === s.activeImage} onClick={() => useStore.setState({ activeImage: i.id, selection: [], composerOpen: false })}>{i.name}</button>
+              <button className="shot" aria-current={i.id === s.activeImage || undefined} onClick={() => useStore.setState({ activeImage: i.id, selection: [], composerOpen: false })}>{i.name}</button>
               {i.id === s.activeImage && (
                 <button className="icon" aria-label={`Remove ${i.name}`} onClick={() => (s.setDraft((d) => removeImage(d, i.id)), useStore.setState({ activeImage: draft.images.find((x) => x.id !== i.id)?.id ?? null, selection: [], composerOpen: false }))}><X size={15} /></button>
               )}
@@ -75,7 +76,7 @@ export function Evidence() {
           {s.activeImage && <button className="link" onClick={() => s.mark({ x: 0, y: 0, w: 1, h: 1 })}>Mark whole screenshot</button>}
           {picker}
         </div>
-        {s.activeImage ? <Stage /> : <div className="stage-fit"><h1 className="title">Pick an earlier marker, or add a new screenshot.</h1></div>}
+        {s.activeImage ? <Stage /> : <div className="stage-fit"><p className="title">Pick an earlier marker, or add a new screenshot.</p></div>}
       </div>
 
       <aside className="side" aria-label="Markers">

@@ -63,7 +63,7 @@ export function Handoff() {
   return (
     <div className="page">
       <div className="body">
-        <h1 className="title">Pass it on, with nothing left to explain.</h1>
+        <h1 className="title">Hand off this task.</h1>
         <div className="split">
           <div className="stack" style={{ gap: 36 }}>
             {groups.filter(([, items]) => items.length).map(([title, items]) => (

@@ -19,12 +19,18 @@ button, input, textarea, select { font: inherit; color: inherit; background: non
 button { cursor: pointer; text-align: start; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+::selection { background: var(--saffron); color: #000; }
+::placeholder { color: var(--ash); opacity: 1; }
+input, textarea { caret-color: var(--saffron); }
+* { scrollbar-width: thin; scrollbar-color: #555 transparent; }
+.view:focus { outline: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 h1, h2, h3 { font-weight: 400; text-wrap: balance; }
 ul, ol { list-style: none; padding: 0; }
 
 /* Type: one family, one weight for every heading. Scale does the work. */
 .display { font-size: clamp(52px, 8.2vw, 113px); line-height: 0.94; letter-spacing: -0.04em; }
-.title { font-size: clamp(36px, 3.9vw, 56px); line-height: 1.04; letter-spacing: -0.04em; max-width: 20ch; }
+.title { font-size: 42px; line-height: 1.1; letter-spacing: -0.04em; max-width: 28ch; }
 h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .prose { font-size: 18px; font-weight: 200; line-height: 1.5; max-width: 58ch; text-wrap: pretty; }
 .muted { color: var(--ash); }
@@ -33,7 +39,7 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 
 /* Actions. Each step has one filled button, always at the bottom right. */
 .primary { background: var(--iris); color: var(--white); border-radius: 24px; padding: 14px 20px; min-height: 45px; font-size: 14px; font-weight: 600; line-height: 1.2; letter-spacing: 0.025em; text-transform: uppercase; white-space: nowrap; transition: background 0.15s; }
-.primary:hover:not(:disabled) { background: #9069ff; }
+.primary:hover:not(:disabled) { background: #6b3ae6; }
 .primary:disabled { background: #2b2340; color: var(--ash); }
 .link { text-decoration: underline; text-decoration-color: #666; text-underline-offset: 5px; min-height: 30px; }
 .link:hover:not(:disabled) { text-decoration-color: var(--white); }
@@ -61,12 +67,12 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 .drop { --step: 58px; position: relative; margin: 30px 0 0 var(--gutter); }
 .app.open-sky .drop { display: none; }
 .drop ol::before, .drop ol::after { content: ''; position: absolute; left: 6px; top: 15px; width: 2px; height: calc(var(--step) * 4); background: var(--line); }
-.drop ol::after { background: var(--white); transform-origin: top; transform: scaleY(calc(var(--at) / 4)); transition: transform 0.7s cubic-bezier(0.6, 0, 0.2, 1); }
+.drop ol::after { background: var(--white); transform-origin: top; transform: scaleY(calc(var(--at) / 4)); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 .drop li { height: var(--step); }
 .drop button { padding: 5px 0 5px 32px; font-size: 14px; font-weight: 600; letter-spacing: 0.025em; line-height: 20px; text-transform: uppercase; color: var(--ash); }
 .drop button[aria-current], .drop button:hover:not(:disabled) { color: var(--white); }
 .drop button:disabled { color: #5c5c5c; }
-.faller { position: absolute; z-index: 1; left: -7px; top: 0; width: 28px; height: 30px; background: var(--void); transform: translateY(calc(var(--step) * var(--at))); transition: transform 0.7s cubic-bezier(0.6, 0, 0.2, 1); }
+.faller { position: absolute; z-index: 1; left: -7px; top: 0; width: 28px; height: 30px; background: var(--void); transform: translateY(calc(var(--step) * var(--at))); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 .drop.away .faller, .drop.away ol::after { visibility: hidden; }
 
 /* Open sky: the start, and the wait */
@@ -90,10 +96,10 @@ h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
 /* Evidence */
 .workspace { height: 100%; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 316px; column-gap: 30px; padding: 0 var(--gutter) 0 24px; }
 .workspace .actions { grid-column: 1 / -1; }
-.stage-col { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.stage-col { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .shots { display: flex; gap: 0 24px; align-items: center; flex-wrap: wrap; padding: 0 0 14px; }
-.shots [role='tab'] { color: var(--ash); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 30px; }
-.shots [aria-selected='true'] { color: var(--white); }
+.shots .shot { color: var(--ash); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 30px; }
+.shots .shot[aria-current] { color: var(--white); }
 .shots span { display: inline-flex; align-items: center; gap: 4px; }
 .stage-fit { position: relative; min-height: 0; display: grid; place-items: start; }
 .stage { position: relative; touch-action: none; user-select: none; cursor: crosshair; }
@@ -142,11 +148,11 @@ button.note:hover .pin { background: var(--white); }
 .field textarea { field-sizing: content; min-height: 40px; }
 .field :focus { border-color: var(--white); }
 .field.big textarea { font-size: 27px; line-height: 1.2; letter-spacing: -0.02em; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
-.options { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-.options button { color: var(--mist); min-height: 32px; }
-.options button[aria-pressed='true'] { color: var(--saffron); }
-.options button:hover { color: var(--white); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; width: 100%; }
+.options { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.options button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; text-decoration: underline; text-decoration-color: #666; text-underline-offset: 5px; }
+.options button:hover { text-decoration-color: var(--white); }
+.options button[aria-pressed='true'] { color: var(--saffron); text-decoration: none; }
 
 /* Questions: what is asked on the left, how to answer on the right */
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px 60px; padding: 24px 0; }
@@ -194,4 +200,5 @@ button.note:hover .pin { background: var(--white); }
   .stage-fit { height: 54vh; }
   .side { overflow: visible; }
 }
+@media (pointer: coarse) { .link, .options button, .shots .shot, .drop button, .icon { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Actions, markerList, plural } from '../components/ui';
+import { Actions, Choice, markerList, plural } from '../components/ui';
 import { call, openLink } from '../lib/api';
 import { wordDiff } from '../lib/diff';
 import { useRound, useStore } from '../lib/store';
@@ -53,8 +53,8 @@ export function Docs() {
               <p className="revision">{wordDiff(x.original, x.replacement).map((d, i) => { const T = TAG[d.kind]; return <T key={i}>{d.text}</T>; })}</p>
               <p className="prose">{x.reason}{x.markers.length > 0 && ` Based on ${markerList(x.markers).toLowerCase()}.`}</p>
               <div className="options" role="group" aria-label="Your review">
-                <button type="button" aria-pressed={x.review === 'accepted'} onClick={() => review(x.id, x.review === 'accepted' ? 'pending' : 'accepted')}>{x.review === 'accepted' ? 'Accepted, not published' : 'Accept wording'}</button>
-                <button type="button" aria-pressed={x.review === 'rejected'} onClick={() => review(x.id, x.review === 'rejected' ? 'pending' : 'rejected')}>{x.review === 'rejected' ? 'Rejected' : 'Reject'}</button>
+                <Choice on={x.review === 'accepted'} onClick={() => review(x.id, x.review === 'accepted' ? 'pending' : 'accepted')}>{x.review === 'accepted' ? 'Accepted, not published' : 'Accept wording'}</Choice>
+                <Choice on={x.review === 'rejected'} onClick={() => review(x.id, x.review === 'rejected' ? 'pending' : 'rejected')}>{x.review === 'rejected' ? 'Rejected' : 'Reject'}</Choice>
               </div>
             </article>
           );

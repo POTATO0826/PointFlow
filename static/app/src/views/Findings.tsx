@@ -1,7 +1,7 @@
 import type { Answer, RoundView } from '@core/shared/schema';
 import { useEffect, useState } from 'react';
 import { Constellation } from '../components/Constellation';
-import { Actions, Crop, Exhibit, markerList, plural } from '../components/ui';
+import { Actions, Choice, Crop, Exhibit, markerList, plural } from '../components/ui';
 import { call } from '../lib/api';
 import { useRound, useStore } from '../lib/store';
 
@@ -77,7 +77,7 @@ export function Waiting({ title, since }: { title: string; since: string }) {
   return (
     <div className="sky">
       <Constellation working />
-      <h1 className="display" role="status">{title}</h1>
+      <div role="status"><h1 className="display">{title}</h1></div>
       <p className="prose"><span className="num">{seconds}</span> {seconds === 1 ? 'second' : 'seconds'} so far. You can close PointFlow, and the result will be under History.</p>
     </div>
   );
@@ -117,7 +117,7 @@ function Questions({ view }: { view: RoundView }) {
             {c.instructionIds.map((id) => instruction(id)).filter(Boolean).map((i) => <p key={i!.id} className="muted">{markerList(i!.markers)}: {i!.text}</p>)}
           </div>
           <div className="options" role="group" aria-label="Decision">
-            {c.options.map((o) => <button key={o} aria-pressed={decisions[c.id] === o} onClick={() => setDecisions({ ...decisions, [c.id]: decisions[c.id] === o ? '' : o })}>{o}</button>)}
+            {c.options.map((o) => <Choice key={o} on={decisions[c.id] === o} onClick={() => setDecisions({ ...decisions, [c.id]: decisions[c.id] === o ? '' : o })}>{o}</Choice>)}
           </div>
         </div>
       ))}
@@ -129,8 +129,8 @@ function Questions({ view }: { view: RoundView }) {
           </div>
           <div className="stack fill tight">
             <div className="options" role="group" aria-label="Suggested answers">
-              {q.options.map((o) => <button key={o} aria-pressed={answers[q.id] === o} onClick={() => (setAnswers({ ...answers, [q.id]: o }), setUnknown(unknown.filter((x) => x !== q.id)))}>{o}{q.recommended === o && ' (suggested)'}</button>)}
-              <button aria-pressed={unknown.includes(q.id)} onClick={() => (setUnknown(unknown.includes(q.id) ? unknown.filter((x) => x !== q.id) : [...unknown, q.id]), setAnswers({ ...answers, [q.id]: '' }))}>I don't know</button>
+              {q.options.map((o) => <Choice key={o} on={answers[q.id] === o} onClick={() => (setAnswers({ ...answers, [q.id]: o }), setUnknown(unknown.filter((x) => x !== q.id)))}>{o}{q.recommended === o && ' (suggested)'}</Choice>)}
+              <Choice on={unknown.includes(q.id)} onClick={() => (setUnknown(unknown.includes(q.id) ? unknown.filter((x) => x !== q.id) : [...unknown, q.id]), setAnswers({ ...answers, [q.id]: '' }))}>I don't know</Choice>
             </div>
             <label className="field"><input value={answers[q.id] ?? ''} placeholder="Type an answer" aria-label={q.question} maxLength={2000} onChange={(e) => (setAnswers({ ...answers, [q.id]: e.target.value }), setUnknown(unknown.filter((x) => x !== q.id)))} /></label>
           </div>

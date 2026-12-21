@@ -1,3 +1,4 @@
+import { Check as Tick } from 'lucide-react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useStore } from '../lib/store';
@@ -28,6 +29,11 @@ export const Check = ({ children, type = 'checkbox', ...input }: { children: Rea
     <input type={type} {...input} />
     <span>{children}</span>
   </label>
+);
+
+/** One of a few answers. The chosen one carries a tick, so colour is not the only sign. */
+export const Choice = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-pressed={on} onClick={onClick}>{on && <Tick size={16} aria-hidden="true" />}{children}</button>
 );
 
 /** Crop of a submitted marker, fetched once and only when shown. */

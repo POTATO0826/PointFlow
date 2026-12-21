@@ -81,7 +81,7 @@ export function Jira() {
   return (
     <form className="page" onSubmit={(e) => (e.preventDefault(), void run(() => call('createIssue', { ...ids, draft })))}>
       <div className="body">
-        <h1 className="title">Check the issue before it exists.</h1>
+        <h1 className="title">Check the issue, then create it.</h1>
         <div className="split">
           <div className="stack fill" style={{ gap: 30 }}>
             <label className="field big"><span>Summary</span><textarea required rows={1} maxLength={255} value={draft.summary} onChange={(e) => set('summary', e.target.value.replace(/\n/g, ' '))} /></label>

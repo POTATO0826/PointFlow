@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { Actions, Pointer } from './components/ui';
 import { type View, useRound, useStore } from './lib/store';
 import { Docs } from './views/Docs';
@@ -16,6 +16,13 @@ export function App() {
   const s = useStore();
   const round = useRound();
   useEffect(() => void s.start(), []);
+  // Moving to another step puts keyboard and screen reader users at its start.
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(s.view);
+  useEffect(() => {
+    if (shown.current !== s.view) main.current?.focus();
+    shown.current = s.view;
+  }, [s.view]);
 
   if (s.boot === 'loading') return <div className="page"><p className="muted" role="status">Opening PointFlow.</p></div>;
   if (s.boot === 'failed')
@@ -42,7 +49,7 @@ export function App() {
         <span className="faller"><Pointer /></span>
         <ol>{STEPS.map(([v, label], i) => <li key={v}><button disabled={!available(v)} aria-current={i === at ? 'step' : undefined} onClick={() => s.go(v)}>{label}</button></li>)}</ol>
       </nav>
-      <main className="view" key={`${s.view}-${s.roundId}`}><Current /></main>
+      <main ref={main} tabIndex={-1} className="view" key={`${s.view}-${s.roundId}`}><Current /></main>
       {s.notice && <div className="notice" role="alert">{s.notice}<button className="link" onClick={() => s.notify(null)}>Dismiss</button></div>}
     </div>
   );

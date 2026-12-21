@@ -4,6 +4,9 @@ import { air, along, COLORS, DIVE, rng, swarm, WIND } from './swarm';
 
 const CENTRE = [52, 52];
 const FOCAL = 1.7;
+/** How far the hand turns down and up to follow the mouse. Any further and it would cover the text. */
+const REACH = [-0.35, 0.85];
+const IDLE = 4000;
 
 /** `u` runs along the dive with the tip positive, `v` across it, `z` towards the viewer. */
 interface Diver { u: number; v: number; z: number; size: number; turn: number; spin: number; color: number; alpha: number; phase: number; delay: number; far: number; side: number; shed: number }
@@ -41,7 +44,8 @@ function build() {
 
 /**
  * Decorative: a pointing hand in freefall. Fills its nearest positioned ancestor and centres the
- * figure on its own slot, so the air rushes past the whole screen.
+ * figure on its own slot, so the air rushes past the whole screen. It stays in its place but turns
+ * to point at the mouse, parts where the mouse touches it, and ripples on a click.
  */
 export function Constellation() {
   const slot = useRef<HTMLDivElement>(null);
@@ -49,23 +53,46 @@ export function Constellation() {
   useEffect(() => {
     const { divers, blow } = build();
     const wind = WIND;
-    return swarm(ref.current!, (f) => {
+    const mouse = { x: 0, y: 0, at: -Infinity, pressed: false };
+    const move = (e: PointerEvent) => Object.assign(mouse, { x: e.clientX, y: e.clientY, at: performance.now(), pressed: mouse.pressed || e.type === 'pointerdown' });
+    const leave = () => void (mouse.at = -Infinity);
+    addEventListener('pointermove', move);
+    addEventListener('pointerdown', move);
+    document.documentElement.addEventListener('pointerleave', leave);
+    let heading = DIVE;
+    let touch = 0; // eases in and out, so nothing jumps when the mouse arrives or leaves
+    let last = 0;
+    let ripple = { x: 0, y: 0, t: -9 };
+    const halt = swarm(ref.current!, (f) => {
       const { t, still, w, triangle } = f;
       const s = slot.current!.getBoundingClientRect();
       const side = Math.min(s.width * 1.02, s.height);
       const cx = s.left - f.left + s.width / 2;
       const cy = s.top - f.top + s.height / 2;
 
-      // One roll on the way in. Once formed, the hand holds still and only the air moves.
+      // One roll on the way in.
       const entry = Math.min(1, t / 2.3);
       const roll = 0.18 - (still ? 0 : (1 - entry) ** 3) * Math.PI * 2;
       const pitch = 0.12;
-      const heading = DIVE;
+      const mx = mouse.x - f.left;
+      const my = mouse.y - f.top;
+      const here = !still && performance.now() - mouse.at < IDLE;
+      const dt = Math.min(0.05, t - last);
+      last = t;
+      if (!still) {
+        const off = Math.atan2(my - cy, mx - cx) - DIVE;
+        const turn = here ? Math.max(REACH[0], Math.min(REACH[1], Math.atan2(Math.sin(off), Math.cos(off)))) : 0;
+        heading += (DIVE + turn - heading) * (1 - Math.exp(-dt * 5));
+        touch += ((here ? 1 : 0) - touch) * (1 - Math.exp(-dt * 7));
+        if (mouse.pressed) ripple = { x: mx, y: my, t };
+        mouse.pressed = false;
+      }
+      const wave = (t - ripple.t) / 1.1;
       const [ch, sh, cr, sr, cp, sp] = [Math.cos(heading), Math.sin(heading), Math.cos(roll), Math.sin(roll), Math.cos(pitch), Math.sin(pitch)];
 
       blow(f, (x) => (w < 780 ? 0.5 : 0.22 + 0.78 * Math.min(1, Math.max(0, (x / w - 0.35) * 3)))); // calmer behind the text
 
-      // Once formed, the hand stays put. A pulse runs down the arm and lands as a click at the fingertip.
+      // A pulse runs down the arm and lands as a click at the fingertip.
       const beat = still || t < 2.6 ? -1 : (t - 2.6) % 3.4;
       const front = beat < 0 ? -9 : -1 + beat * 1.25;
       const click = (beat - 1.18) / 1.3;
@@ -107,6 +134,21 @@ export function Constellation() {
           x += side * (wind.x * p.far - wind.y * p.side) * away;
           y += side * (wind.y * p.far + wind.x * p.side) * away;
         }
+        if (touch > 0.01) {
+          const [dx, dy] = [x - mx, y - my];
+          const d = Math.hypot(dx, dy) || 1;
+          const push = touch * Math.exp(-((d / (side * 0.13)) ** 2)) * side * 0.09;
+          x += ((dx - dy * 0.5) / d) * push;
+          y += ((dy + dx * 0.5) / d) * push;
+        }
+        if (wave < 1) {
+          const [dx, dy] = [x - ripple.x, y - ripple.y];
+          const d = Math.hypot(dx, dy) || 1;
+          const hit = Math.exp(-(((d - wave * side) / (side * 0.09)) ** 2)) * (1 - wave);
+          x += (dx / d) * hit * side * 0.07;
+          y += (dy / d) * hit * side * 0.07;
+          alpha += hit * 0.7;
+        }
         if (p.shed && !still && join === 1) {
           // Torn off by the wind, gone, then back in formation.
           const life = (t * p.shed + p.phase) % 1.6;
@@ -120,8 +162,13 @@ export function Constellation() {
         }
         triangle(p.color, Math.min(1, alpha), x, y, p.size * scale * swell, p.turn + (still ? 0 : t * p.spin), stretch);
       }
-
     });
+    return () => {
+      halt();
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerdown', move);
+      document.documentElement.removeEventListener('pointerleave', leave);
+    };
   }, []);
   return (
     <div ref={slot} className="constellation" aria-hidden="true">

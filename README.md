@@ -41,7 +41,7 @@ flowchart LR
 - Jira and Confluence are called as the current user, so Atlassian enforces that person's permissions.
 - If a request to Jira times out, PointFlow checks whether the issue exists before you can retry, to avoid duplicates.
 
-The marked regions and the text you approve are sent to OpenAI or Anthropic, depending on which key the app owner has set.
+The marked regions and the text you approve are sent to OpenAI or Anthropic, depending on which key the app owner has set. When you check documentation, passages from matching Confluence pages that you can open are sent too. See the [privacy policy](PRIVACY.md).
 
 ## Try it
 

@@ -1,6 +1,6 @@
 # PointFlow Pointer
 
-A small browser extension. It lets you point at a problem on any website and paste it into PointFlow, without sharing your screen. It is a separate prototype, and PointFlow works without it.
+A small browser extension. Mark a problem on any website, and it adds the picture to a Jira issue, ready for PointFlow. No screen sharing. It is a separate prototype, and PointFlow works without it.
 
 ## Install
 
@@ -9,18 +9,25 @@ A small browser extension. It lets you point at a problem on any website and pas
 3. Click **Load unpacked** and choose this `extension` folder.
 4. Pin **PointFlow Pointer** to the toolbar.
 
+After an update, click the reload arrow on its card there.
+
 ## Use
 
-1. On a website, click the icon or press **Alt+Shift+P** (**Option+Shift+P** on a Mac).
-2. Drag over the problem. A plain click, or Enter, copies the whole view. Esc cancels.
-3. Open PointFlow, click inside it, and paste.
-4. Click **Mark whole screenshot** and write your note.
+1. **Mark the problem.** On a website, click the icon or press **Alt+Shift+P** (**Option+Shift+P** on a Mac). Drag a box around the problem, or click once for the whole page.
+2. **Choose the Jira issue.** Pick a recent one, search, or paste a key or link. Then click **Send**.
+3. **Open PointFlow.** Jira opens on that issue and shows what to click.
 
-If the shortcut does nothing, set it under `chrome://extensions/shortcuts`.
+Esc cancels. **Copy picture** and **Save picture** work without Jira. If the shortcut does nothing, set it under `chrome://extensions/shortcuts`.
 
-## Good to know
+## Privacy
 
-- The picture is taken when you press the shortcut, so an open menu is in it even if the page then closes the menu.
-- It can read a page only after you click the icon or press the shortcut there. It makes no network requests and stores nothing.
-- Some pages do not allow copying. Use **Save picture** and drop the file into PointFlow.
+- It can read a website only after you click the icon or press the shortcut there.
+- The picture leaves the page only when you press **Send**, and goes only to the Jira issue you chose.
+- It uses the Jira sign-in already in your browser and never sees your password. It asks for access to `atlassian.net` for this.
+- It remembers only the address of your Jira site.
+
+## Limits
+
+- Jira Cloud only, at an `atlassian.net` address.
+- PointFlow offers the first three pictures of an issue. When yours is not among them, Jira shows a **Copy picture** button so you can paste it instead.
 - It cannot run on browser pages such as `chrome://` or on the extension store.

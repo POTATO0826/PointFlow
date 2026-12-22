@@ -1,17 +1,39 @@
 {
   "manifest_version": 3,
   "name": "PointFlow Pointer",
-  "version": "0.1.0",
-  "description": "Point at a problem on any website and copy it, ready to paste into PointFlow.",
+  "version": "0.2.0",
+  "description": "Mark a problem on any website and add the picture to a Jira issue, ready for PointFlow.",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "scripting", "clipboardWrite"],
-  "background": { "service_worker": "background.js" },
-  "action": {
-    "default_title": "Point at a problem",
-    "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "clipboardWrite",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.atlassian.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
   },
-  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Mark a problem for PointFlow",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "commands": {
-    "_execute_action": { "suggested_key": { "default": "Alt+Shift+P" } }
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      }
+    }
   }
 }

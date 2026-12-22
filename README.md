@@ -1,43 +1,74 @@
 # PointFlow
 
-From visual evidence to actionable work.
+**Point once. Check everything. Hand it off.**
 
-PointFlow is an Atlassian Forge app. Open it on a Jira issue or a Confluence page, mark regions on a screenshot, and say what you need. An AI agent reads the marked regions, then PointFlow drafts a Jira issue, finds Confluence passages the evidence contradicts, and exports everything as an Open Knowledge Format bundle that another person or agent can continue from.
+PointFlow is an Atlassian Forge app for Jira and Confluence. Mark a problem on a screenshot, and it helps you report the bug in Jira, correct the outdated guide in Confluence, and hand the work to the next person or AI agent.
 
-Nothing is created in Jira without your confirmation, and Confluence pages are never edited.
+Built for Codegeist 2026, in Apps for Software Teams.
 
-Read [docs/STATUS.md](docs/STATUS.md) for what has and has not been tested.
+## The problem
 
-## Try it locally
+One customer screenshot often shows two problems. A button has moved and now fails, so engineering needs a bug report. The help guide still describes the old place, so the next customer gets lost too.
+
+Support teams see the problem once but explain it twice: they crop the picture, copy the details into Jira, then do it again for whoever owns the guide.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Mark the screenshot] --> B{You check<br/>what is sent}
+    B --> C[AI analysis]
+    C --> D{You approve}
+    D --> E[Linked Jira issue]
+    C --> F[Suggested guide wording]
+    E --> G[Handoff]
+    F --> G
+```
+
+1. **Mark.** Open PointFlow on a Jira issue or a Confluence page. Draw a box around each problem and add a short note.
+2. **Review.** See the exact text and image regions before anything is sent. Leave out any comment that is not relevant.
+3. **Findings.** The AI describes what it sees, keeps that apart from what was reported, and lists what is still unknown. It may ask a question, which you can skip.
+4. **Jira.** Edit the draft, then approve it. PointFlow creates the issue, attaches the marked pictures, links the original issue and reads everything back to confirm it.
+5. **Confluence.** PointFlow searches the pages you can open, quotes the outdated line and suggests new wording. You accept or reject it, and edit the page yourself.
+6. **Handoff.** See what is done, what is open and what needs a person. Export it as an [Open Knowledge Format](https://okf.md) bundle of plain Markdown.
+
+## You stay in control
+
+- Nothing goes to the AI until you submit it from the Review screen.
+- No Jira issue is created without your approval.
+- Confluence pages are never edited. The app only has permission to read them.
+- Only the regions you mark are stored, unless you choose to add a full screenshot.
+- Jira and Confluence are called as the current user, so Atlassian enforces that person's permissions.
+- If a request to Jira times out, PointFlow checks whether the issue exists before you can retry, to avoid duplicates.
+
+The marked regions and the text you approve are sent to OpenAI or Anthropic, depending on which key the app owner has set.
+
+## Try it
+
+### On your computer
 
 Needs Node 22.19 or later. No Atlassian account or AI key is required.
 
 ```sh
+git clone https://github.com/POTATO0826/PointFlow.git
+cd PointFlow
 npm run setup
-npm run dev        # http://localhost:5178, add ?from=confluence for the page entry point
-npm test
-npm run typecheck
+npm run dev
 ```
 
-The local preview runs the real services against a fictional, in-memory Jira and Confluence with a simulated agent. It says so on screen and is left out of production builds.
+Open http://localhost:5178, or http://localhost:5178/?from=confluence to start from a Confluence page.
 
-## Watching a live website
+This preview uses a made-up Jira and Confluence and a **simulated** AI, and says so on screen.
 
-**Watch a live website** asks the browser to share a tab, and shows it inside PointFlow as it changes. Drag across it to freeze that moment and mark it. The video stays in the browser and is never recorded. Only the frozen pictures you submit are sent. Sharing ends when you stop it or go to the next step.
+### On your own Atlassian site
 
-## A website to test with
-
-[examples/kelpline](examples/kelpline) is a small working website for a made-up company, with six problems planted in it. Open `guide.html` in a browser for seven tests: what to mark, what to type and what PointFlow should find. The screenshots are ready to use.
-
-## Install on an Atlassian site
-
-You need a site with Jira (and Confluence for documentation checks), and an [Atlassian API token](https://id.atlassian.com/manage-profile/security/api-tokens).
+You need a site with Jira, an [Atlassian API token](https://id.atlassian.com/manage-profile/security/api-tokens), and an OpenAI or Anthropic API key. Confluence is optional, but the guide check needs it.
 
 ```sh
 npm install -g @forge/cli
 forge login
 npm run setup
-forge register PointFlow          # writes your app id into manifest.yml
+forge register PointFlow          # writes your own app id into manifest.yml
 npm run build
 forge variables set --encrypt OPENAI_API_KEY
 forge deploy
@@ -45,26 +76,62 @@ forge install --product jira
 forge install --product confluence
 ```
 
-`forge variables set` prompts for the value. Do not put the key in a file or on the command line.
+`forge variables set` asks for the value. Do not put the key in a file or on the command line.
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | One is required for analysis. Usage is billed to its owner. If both are set, OpenAI is used unless `AI_PROVIDER` says otherwise. |
-| `AI_MODEL` | For OpenAI, defaults to `gpt-5.6-sol`, or the next best model the account can use if that one is not open to it. For Anthropic, defaults to `claude-opus-5-5`. A model set here is never swapped for another. |
+| `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | One is required. Usage is billed to its owner. If both are set, OpenAI is used unless `AI_PROVIDER` says otherwise. |
+| `AI_MODEL` | Defaults to `gpt-5.6-sol` for OpenAI, or the next best model the account can use, and `claude-opus-5-5` for Anthropic. A model set here is never swapped for another. |
 | `AI_DAILY_LIMIT` | Analyses per day across the installation. Defaults to 100. |
-| `AI_PROVIDER` | `openai` or `anthropic` to choose explicitly. Set to `simulated` to run without a model. Results are labelled as simulated. |
+| `AI_PROVIDER` | `openai` or `anthropic` to choose one. `simulated` runs without a model and labels the results as simulated. |
 
-Then open a Jira issue and expand **PointFlow** in the details on the right, or choose **Open PointFlow** from the issue's ••• menu. On a Confluence page, use the page's ••• menu.
+## A five-minute test
+
+[examples/kelpline](examples/kelpline) is a small website for a made-up company, with problems planted in it and screenshots ready to use.
+
+1. In Confluence, publish a page called `Export a report` that says: `Click Export on the toolbar.`
+2. In Jira, create an issue called `Customer cannot export the monthly report`. Attach `1-export-failed.png` and `2-export-hidden.png` from [the screenshots folder](examples/kelpline/screenshots), and add this comment: `I found Export under More. Safari fails after I click it. Chrome works.`
+3. On the issue, choose **••• → Open PointFlow**.
+4. Box the error in the first screenshot and **Export CSV** in the second. Add a note to each, for example `Export fails here` and `Export is now under More`.
+5. Choose **Review**, tick the comment, and submit.
+6. Choose **Draft the Jira issue**, check it, and create it.
+7. Choose **Check documentation**, then **Search Confluence**. Accept the new wording and reload the page to see that it has not changed.
+8. Choose **Hand off** to see the summary.
+
+AI answers vary, so the wording and the number of questions or suggestions may differ. More tests are in `examples/kelpline/guide.html`, which you can open in a browser.
+
+## What has been tested
+
+- 163 automated tests pass, along with type checks and `forge lint`.
+- The main flow, from marking to the handoff summary, was run on a real Jira and Confluence site with made-up data and a real AI model.
+
+**Known limits**
+
+- Saving the exported ZIP from inside Jira has not been confirmed yet. Export is covered by automated tests, and the quick download was checked in the local preview.
+- Hiding content after someone loses access to a Confluence page is tested against a simulated Confluence only.
+- One task creates one Jira issue. Splitting it into several is not supported.
+- PointFlow does not include a Rovo agent, Atlassian MCP or Teamwork Graph integration.
 
 ## How it is built
 
-- `src/shared`: schemas, draft rules and validation used by both sides
-- `src/services`: evidence, tasks, Jira, Confluence, agent jobs and export, with no Forge imports
-- `src/agent`: the Pi agent runtime and its prompts
-- `src/forge`, `src/index.ts`: Forge storage, queue and API adapters
-- `static/app`: the React interface
+Atlassian Forge, TypeScript, React and Vite, with the Pi agent runtime running inside the Forge backend.
 
-More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+| Folder | Contents |
+| --- | --- |
+| `src/shared` | Schemas, draft rules and validation used by both sides |
+| `src/services` | Evidence, tasks, Jira, Confluence, agent jobs and export |
+| `src/agent` | The agent runtime and its prompts |
+| `src/forge`, `src/index.ts` | Forge storage, queue and API adapters |
+| `static/app` | The React interface |
+| `test` | Automated tests |
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+Design choices are explained in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 

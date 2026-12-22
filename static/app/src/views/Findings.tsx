@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Explorer } from '../components/Explorer';
 import { Actions, Choice, Crop, Exhibit, markerList, plural } from '../components/ui';
 import { call } from '../lib/api';
-import { useRound, useStore } from '../lib/store';
+import { STEP_ACTION, stepsAfterFindings, undecided, useRound, useStore } from '../lib/store';
 
 export function Findings() {
   const r = useRound();
@@ -22,6 +22,7 @@ export function Findings() {
           <p className="prose">{analysis.error}</p>
         </div>
         <Actions note="Your evidence and instructions are saved.">
+          <button className="link" onClick={() => s.go('handoff')}>Hand off</button>
           <button className="primary" onClick={() => void s.attempt(async () => s.setTask(await call('retryAnalysis', { taskId: r.round.taskId, roundId: r.round.id })))}>Try again</button>
         </Actions>
       </div>
@@ -29,7 +30,10 @@ export function Findings() {
 
   const a = analysis.result!;
   const asset = (n: number) => s.task!.rounds.flatMap((x) => x.round.assets).find((x) => x.marker === n)?.assetId;
-  const next = r.round.outputs.includes('jira') ? 'jira' : r.round.outputs.includes('confluence') ? 'docs' : 'handoff';
+  // No issue is created while a conflict waits for a decision, so the way forward skips Jira until then.
+  const open = undecided(r);
+  const waits = r.round.outputs.includes('jira') && open.length > 0 && !r.operations.some((o) => o.id === 'jira-create' && o.status !== 'failed');
+  const next = stepsAfterFindings(r.round.outputs, s.host?.product).find((x) => !(waits && x === 'jira'))!;
   return (
     <div className="page">
       <div className="body">
@@ -57,10 +61,10 @@ export function Findings() {
         </div>
         {(a.questions.length > 0 || a.conflicts.length > 0) && <Questions key={analysis.attemptId} view={r} />}
       </div>
-      <Actions>
+      <Actions note={waits && `The Jira issue waits for your decision on ${open.length === 1 ? 'the conflict' : `${open.length} conflicts`} above. Skipping does not decide ${open.length === 1 ? 'it' : 'them'}.`}>
         <button className="link" onClick={() => s.newRound('correction', r)}>Correct this round</button>
         <button className="link" onClick={() => s.newRound('follow_up', r)}>Add a follow-up</button>
-        <button className="primary" onClick={() => s.go(next)}>{next === 'jira' ? 'Draft the Jira issue' : next === 'docs' ? 'Check documentation' : 'Hand off'}</button>
+        <button className="primary" onClick={() => s.go(next)}>{STEP_ACTION[next]}</button>
       </Actions>
     </div>
   );
@@ -92,11 +96,14 @@ function Questions({ view }: { view: RoundView }) {
   const s = useStore();
   const { questions, conflicts } = view.state.analysis.result!;
   const saved = view.state.answers;
+  // Only conflicts in these findings can be decided. One a rerun no longer reports is not sent again.
+  const live = (id: string) => conflicts.some((c) => c.id === id);
   const [answers, setAnswers] = useState<Record<string, string>>(() => Object.fromEntries(saved.filter((a) => a.status === 'answered').map((a) => [a.questionId, a.text])));
   const [unknown, setUnknown] = useState<string[]>(() => saved.filter((a) => a.status === 'unknown').map((a) => a.questionId));
-  const [decisions, setDecisions] = useState<Record<string, string>>(() => Object.fromEntries(view.state.decisions.map((d) => [d.conflictId, d.decision])));
+  const [decisions, setDecisions] = useState<Record<string, string>>(() => Object.fromEntries(view.state.decisions.filter((d) => live(d.conflictId)).map((d) => [d.conflictId, d.decision])));
   const [busy, setBusy] = useState(false);
   const responded = saved.length > 0;
+  const pending = undecided(view).length;
 
   const send = async (skipAll: boolean) => {
     setBusy(true);
@@ -105,7 +112,7 @@ function Questions({ view }: { view: RoundView }) {
       if (!skipAll && text) return { questionId: q.id, status: 'answered', text };
       return { questionId: q.id, status: !skipAll && unknown.includes(q.id) ? 'unknown' : 'skipped', text: '' };
     });
-    const chosen = skipAll ? [] : Object.entries(decisions).filter(([, v]) => v).map(([conflictId, decision]) => ({ conflictId, decision }));
+    const chosen = skipAll ? [] : Object.entries(decisions).filter(([id, v]) => v && live(id)).map(([conflictId, decision]) => ({ conflictId, decision }));
     await s.attempt(async () => s.setTask(await call('respond', { taskId: view.round.taskId, roundId: view.round.id, answers: list, decisions: chosen })));
     setBusy(false);
   };
@@ -143,7 +150,7 @@ function Questions({ view }: { view: RoundView }) {
       <div className="row">
         <button className="link" disabled={busy || (!Object.values(answers).some((v) => v.trim()) && !Object.values(decisions).some(Boolean) && !unknown.length)} onClick={() => void send(false)}>{busy ? 'Saving' : 'Save answers'}</button>
         {!responded && questions.length > 0 && <button className="link" disabled={busy} onClick={() => void send(true)}>Skip all</button>}
-        {responded && !Object.values(answers).some(Boolean) && <span className="muted">Skipped. These stay marked as unknown.</span>}
+        {responded && !Object.values(answers).some(Boolean) && <span className="muted">Skipped. These stay marked as unknown.{pending > 0 && ` ${pending === 1 ? 'The conflict still needs' : 'The conflicts still need'} your decision.`}</span>}
       </div>
     </section>
   );

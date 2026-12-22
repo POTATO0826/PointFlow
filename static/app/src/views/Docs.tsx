@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Actions, Choice, OutLink, markerList, plural } from '../components/ui';
 import { call, openLink } from '../lib/api';
 import { wordDiff } from '../lib/diff';
-import { useRound, useStore } from '../lib/store';
+import { STEP_ACTION, nextStep, stepsAfterFindings, useRound, useStore } from '../lib/store';
 import { Waiting } from './Findings';
 
 export function Docs() {
@@ -12,10 +12,26 @@ export function Docs() {
   const docs = r.state.docs;
   const [terms, setTerms] = useState((docs?.terms ?? r.state.analysis.result?.documentationQueries ?? []).join(', '));
   const [busy, setBusy] = useState(false);
+  const wanted = r.round.outputs.includes('confluence');
+  const next = nextStep(r.round.outputs, s.host?.product, 'docs');
 
+  if (!wanted) {
+    const onward = stepsAfterFindings(r.round.outputs, s.host?.product).find((x) => x !== 'docs')!;
+    return (
+      <div className="page">
+        <div className="body stack">
+          <h1 className="title">This round did not ask for a documentation check.</h1>
+          <p className="prose">Confluence is not searched or reviewed from it. Any earlier record stays available in Handoff.</p>
+        </div>
+        <Actions><button className="link" onClick={() => s.go('findings')}>Back to findings</button><button className="primary" onClick={() => s.go(onward)}>{STEP_ACTION[onward]}</button></Actions>
+      </div>
+    );
+  }
   if (docs?.status === 'queued' || docs?.status === 'running') return <Waiting title={`Comparing ${plural(docs.passages.length, 'passage')}.`} since={docs.startedAt} />;
 
   const search = async () => {
+    // A round that did not ask for a documentation check keeps any earlier result, but is never searched again.
+    if (!wanted) return;
     setBusy(true);
     await s.attempt(async () => s.setTask(await call('searchDocs', { ...ids, terms: terms.split(',').map((t) => t.trim()).filter(Boolean) })));
     setBusy(false);
@@ -62,8 +78,8 @@ export function Docs() {
       </div>
       <Actions>
         {docs?.status === 'done'
-          ? <><button className="link" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search again'}</button><button type="button" className="primary" onClick={() => s.go('handoff')}>Hand off</button></>
-          : <><button type="button" className="link" onClick={() => s.go('handoff')}>Skip to handoff</button><button className="primary" disabled={busy || !terms.trim()}>{busy ? 'Searching' : 'Search Confluence'}</button></>}
+          ? <><button className="link" disabled={busy || !terms.trim() || !wanted}>{busy ? 'Searching' : 'Search again'}</button><button type="button" className="primary" onClick={() => s.go(next)}>{STEP_ACTION[next]}</button></>
+          : <><button type="button" className="link" onClick={() => s.go(next)}>{next === 'jira' ? 'Skip to the Jira issue' : 'Skip to handoff'}</button><button className="primary" disabled={busy || !terms.trim() || !wanted}>{busy ? 'Searching' : 'Search Confluence'}</button></>}
       </Actions>
     </form>
   );

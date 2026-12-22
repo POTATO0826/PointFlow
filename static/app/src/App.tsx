@@ -33,7 +33,12 @@ export function App() {
     return <div className="page"><div className="body stack"><h1 className="title">PointFlow could not open.</h1><p className="prose">{s.bootError}</p></div><Actions><button className="primary" onClick={() => void s.start()}>Try again</button></Actions></div>;
 
   const analysed = round?.state.analysis.status === 'done';
-  const available = (v: View) => v === 'evidence' || (v === 'findings' && !!round) || (analysed && v !== 'findings');
+  // Jira and Documentation open only when this round asked for them. Historical records remain available via Handoff.
+  const asked = (v: View) =>
+    v === 'jira' ? round!.round.outputs.includes('jira')
+    : v === 'docs' ? round!.round.outputs.includes('confluence')
+    : true;
+  const available = (v: View) => v === 'evidence' || ((v === 'findings' || v === 'handoff') && !!round) || (analysed && v !== 'findings' && asked(v));
   const Current = VIEWS[s.view];
   const { context } = s.loaded!;
   const simulated = round?.state.analysis.simulated && s.view !== 'evidence' && s.view !== 'history';

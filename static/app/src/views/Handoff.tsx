@@ -38,7 +38,7 @@ export function Handoff() {
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const { task, rounds } = s.task!;
   const shown = mode === 'full' ? rounds : rounds.slice(-1);
-  const status = handoffStatus(shown);
+  const status = handoffStatus(shown, rounds);
   const hasShots = shown.some((r) => r.round.contextShots.length);
 
   const run = async (use: (b: ExportBundle) => Promise<string>) => {

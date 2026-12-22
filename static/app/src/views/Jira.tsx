@@ -1,11 +1,25 @@
-import type { JiraDraft, Operation } from '@core/shared/schema';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { JiraDraft, Operation, RoundView } from '@core/shared/schema';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Actions, Check, Crop, OutLink, Pin } from '../components/ui';
 import { call, openLink } from '../lib/api';
-import { useRound, useStore } from '../lib/store';
+import { STEP_ACTION, nextStep, stepsAfterFindings, undecided, useRound, useStore } from '../lib/store';
 
 const FIELDS = [['reported', 'Reported behaviour'], ['expected', 'Expected behaviour'], ['actual', 'What the evidence shows'], ['steps', 'Steps to reproduce, one per line'], ['environment', 'Environment'], ['missing', 'Not known yet']] as const;
 const stateText = { pending: 'In progress', succeeded: 'Done', failed: 'Failed', uncertain: 'Unknown' };
+
+/** Creates in other rounds of this task that filed the issue, or may have. Confirmed ones first. */
+const elsewhere = (rounds: RoundView[], roundId: string) =>
+  rounds
+    .flatMap(({ round, operations }) => (round.id === roundId ? [] : operations.filter((o) => o.id === 'jira-create' && o.status !== 'failed').map((op) => ({ round, op }))))
+    .sort((a, b) => Number(b.op.status === 'succeeded') - Number(a.op.status === 'succeeded'));
+
+/** Why nothing can be created from this round, and where to go instead. */
+const Stop = ({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) => (
+  <div className="page">
+    <div className="body stack"><h1 className="title">{title}</h1>{children}</div>
+    <Actions>{actions}</Actions>
+  </div>
+);
 
 export function Jira() {
   const s = useStore();
@@ -17,17 +31,29 @@ export function Jira() {
   const [busy, setBusy] = useState(false);
   const create = r.operations.find((o) => o.id === 'jira-create');
   const attempt = r.state.analysis.attemptId;
+  const done = r.state.analysis.status === 'done';
+  const wanted = r.round.outputs.includes('jira');
+  const other = elsewhere(s.task!.rounds, r.round.id);
+  const open = undecided(r);
+  // No new issue from this round: it did not ask for one, another round has one, or a conflict waits for a decision.
+  const blocked = !wanted || other.length > 0 || open.length > 0;
 
   useEffect(() => {
+    // Rebuilt when the findings change, so a draft never outlives the evidence behind it.
+    setDraft(null);
+    if (blocked || !done) return;
+    let current = true;
     void s.attempt(async () => {
       const [fresh, list] = await Promise.all([call('jiraDraft', ids), call('jiraProjects', {})]);
+      if (!current) return;
       const own = s.loaded?.context.product === 'jira' ? s.loaded.context.key.split('-')[0] : '';
-      const saved = r.state.jiraDraft;
+      // The draft stored with the last create attempt is reused, unless the findings were redone after that attempt.
+      const saved = create && create.startedAt >= r.state.analysis.startedAt ? r.state.jiraDraft : null;
       setProjects(list);
       setDraft(saved ?? { ...fresh, projectKey: list.some((p) => p.key === own) ? own : (list[0]?.key ?? ''), issueTypeId: '' });
     });
-    // Rebuilt when the findings change, so a draft never outlives the evidence behind it.
-  }, [r.round.id, attempt]);
+    return () => void (current = false);
+  }, [r.round.id, attempt, done, blocked]);
 
   const project = draft?.projectKey;
   useEffect(() => {
@@ -37,7 +63,7 @@ export function Jira() {
       const list = await call('jiraIssueTypes', { projectKey: project });
       if (!current) return;
       setTypes(list);
-      setDraft((d) => d && { ...d, issueTypeId: list.some((t) => t.id === d.issueTypeId) ? d.issueTypeId : ((list.find((t) => t.name === 'Bug') ?? list[0])?.id ?? '') });
+      setDraft((d) => d && { ...d, issueTypeId: list.some((t) => t.id === d.issueTypeId) ? d.issueTypeId : ((list.find((t) => t.name === 'Bug') ?? list.find((t) => t.name === 'Task') ?? list.find((t) => t.name !== 'Epic') ?? list[0])?.id ?? '') });
     });
     return () => void (current = false);
   }, [project]);
@@ -59,9 +85,27 @@ export function Jira() {
     view.focus({ preventScroll: true });
   }, [create?.status]);
 
+  const next = nextStep(r.round.outputs, s.host?.product, 'jira');
+  const forward = <button className="primary" onClick={() => s.go(next)}>{STEP_ACTION[next]}</button>;
+  const earlier = other[0];
+  const elsewhereText = earlier && (earlier.op.status === 'succeeded' ? `Round ${earlier.round.number} already created ${earlier.op.externalKey}.` : `Round ${earlier.round.number} may already have created the issue.`);
+
+  const back = <button className="link" onClick={() => s.go('findings')}>Back to findings</button>;
+  if (!wanted) {
+    const onward = stepsAfterFindings(r.round.outputs, s.host?.product).find((x) => x !== 'jira')!;
+    return (
+      <Stop title="This round did not ask for a Jira issue." actions={<>{back}<button className="primary" onClick={() => s.go(onward)}>{STEP_ACTION[onward]}</button></>}>
+        <p className="prose">Nothing is created or retried from it. Any earlier record stays available in Handoff.</p>
+      </Stop>
+    );
+  }
+
   if (create?.status === 'succeeded' || create?.status === 'uncertain' || create?.status === 'pending') {
     const made = create.status === 'succeeded';
     const stuck = r.operations.some((o) => o.type !== 'jira.create' && o.status === 'failed');
+    // Jira refuses to finish or retry while the findings are unsettled.
+    const held = !done ? 'Wait for the analysis to finish.' : open.length ? 'Decide the conflicting instructions in Findings first.' : null;
+    const refused = elsewhereText || held;
     return (
       <div className="page" ref={outcome}>
         <div className="body">
@@ -72,16 +116,38 @@ export function Jira() {
           </p>
           <div style={{ maxWidth: 640 }}>{r.operations.map((o) => <Row key={o.id} op={o} busy={busy} onCheck={() => void run(() => call('checkOperation', { ...ids, operationId: o.id }))} />)}</div>
         </div>
-        <Actions>
-          {stuck && made && <button className="link" disabled={busy} onClick={() => void run(() => call('retryExtras', ids))}>Retry what failed</button>}
+        <Actions note={(made && stuck && held) || (!made && create.retryAllowed && refused) || undefined}>
+          {stuck && made && <button className="link" disabled={busy || !!held} onClick={() => void run(() => call('retryExtras', ids))}>Retry what failed</button>}
           {made && <OutLink onClick={() => void openLink(create.externalUrl!)}>Open {create.externalKey}</OutLink>}
-          {made ? <button className="primary" onClick={() => s.go(r.round.outputs.includes('confluence') ? 'docs' : 'handoff')}>{r.round.outputs.includes('confluence') ? 'Check documentation' : 'Hand off'}</button>
-            : create.retryAllowed ? <button className="primary" disabled={busy || !draft} onClick={() => void run(() => call('createIssue', { ...ids, draft }))}>Create the issue</button>
+          {made ? forward
+            : create.retryAllowed ? <button className="primary" disabled={busy || !draft || !!refused} onClick={() => void run(() => call('createIssue', { ...ids, draft }))}>Create the issue</button>
             : <button className="primary" disabled={busy} onClick={() => void run(() => call('checkOperation', { ...ids, operationId: create.id }))}>{busy ? 'Checking' : 'Check Jira'}</button>}
         </Actions>
       </div>
     );
   }
+  if (earlier) {
+    const made = earlier.op.status === 'succeeded';
+    return (
+      <Stop
+        title={made ? `${earlier.op.externalKey} already exists for this task.` : elsewhereText!}
+        actions={<>{made && earlier.op.externalUrl ? <OutLink onClick={() => void openLink(earlier.op.externalUrl!)}>Open {earlier.op.externalKey}</OutLink> : <button className="link" onClick={() => (useStore.setState({ roundId: earlier.round.id }), s.go('jira'))}>Go to round {earlier.round.number}</button>}{forward}</>}
+      >
+        <p className="prose">
+          {made ? `Round ${earlier.round.number} created it, so PointFlow does not create a second issue for this task. If this round changes the report, update ${earlier.op.externalKey} in Jira.`
+            : `Jira has not confirmed what happened there. Check it in round ${earlier.round.number} first, so you do not end up with two issues.`}
+        </p>
+      </Stop>
+    );
+  }
+  if (open.length)
+    return (
+      <Stop title="Decide the conflicting instructions first." actions={<><button className="link" onClick={() => s.go('findings')}>Decide in Findings</button>{forward}</>}>
+        <p className="prose">PointFlow creates the issue only after each conflict has your decision. Skipping does not count as one.</p>
+        {open.map((c) => <p key={c.id} className="muted wrap-text">{c.description}</p>)}
+      </Stop>
+    );
+
   if (!draft || !projects) return <div className="page"><p className="muted" role="status">Loading your projects.</p></div>;
   if (!projects.length) return <div className="page"><div className="body stack"><h1 className="title">No project to create in.</h1><p className="prose">Your Jira account cannot create issues in any project on this site. You can still export the findings.</p></div><Actions><button className="primary" onClick={() => s.go('handoff')}>Hand off</button></Actions></div>;
 
@@ -108,13 +174,13 @@ export function Jira() {
                   <span className="strip"><Crop assetId={r.round.assets.find((a) => a.marker === m.number)?.assetId} marker={m.number} /><Pin n={m.number} /></span>
                 </Check>
               ))}
-              {source && <Check checked={draft.linkToSource} onChange={() => set('linkToSource', !draft.linkToSource)}>{source.product === 'jira' ? `Link to ${source.key}` : `Mention the page "${source.title}"`}</Check>}
+              {source && <Check checked={draft.linkToSource} onChange={() => set('linkToSource', !draft.linkToSource)}>{source.product === 'jira' ? `Link to ${source.key}` : source.title ? `Mention the page "${source.title}"` : 'Mention the source page'}</Check>}
             </div>
           </div>
         </div>
       </div>
       <Actions note={create?.status === 'failed' ? `Jira refused the last attempt: ${create.error}` : `Everyone who can see issues in ${draft.projectKey} will see this.`}>
-        <button className="primary" disabled={busy || !draft.issueTypeId || r.state.analysis.status !== 'done'}>{busy ? 'Creating' : `Create in ${draft.projectKey}`}</button>
+        <button className="primary" disabled={busy || !draft.issueTypeId || !done}>{busy ? 'Creating' : `Create in ${draft.projectKey}`}</button>
       </Actions>
     </form>
   );

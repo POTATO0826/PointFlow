@@ -1,4 +1,5 @@
-import type { DocPage, DocReviewState, Passage } from '../shared/schema';
+import type { DocPage, DocReviewState, Passage, SourceContext, TaskMeta } from '../shared/schema';
+import { type Asset, sniff } from './evidenceService';
 import type { LoadedContext } from './jiraService';
 import { type AtlassianClient, UserError, path } from './ports';
 import { clip, keywords, storageToBlocks } from './text';
@@ -10,6 +11,15 @@ export type SearchResult =
 
 const MAX_PAGES = 6;
 const MAX_PASSAGES = 16;
+const CHECKS_AT_ONCE = 6;
+
+/** Shown in place of a stored Confluence title when the reader's access to that page could not be confirmed. */
+export const WITHHELD = '[Withheld: access to this Confluence page could not be confirmed]';
+
+/** The Confluence page a round's source context or a task's origin came from, if any. */
+export const contextPage = (c: SourceContext | null) => (c?.product === 'confluence' ? [c.id] : []);
+export const originPage = (o: TaskMeta['origin']) => (o?.product === 'confluence' ? [o.key] : []);
+export const docPages = (d: DocReviewState | null) => (d ? [...d.pages.map((p) => p.id), ...d.passages.map((p) => p.pageId), ...d.suggestions.map((s) => s.pageId)] : []);
 
 export class ConfluenceService {
   constructor(private client: AtlassianClient) {}
@@ -37,14 +47,17 @@ export class ConfluenceService {
     };
   }
 
-  async attachment(ref: string): Promise<{ mediaType: string; base64: string }> {
+  async attachment(ref: string): Promise<{ mediaType: Asset['mediaType']; base64: string }> {
     const [pageId, id] = ref.split(':');
     if (!pageId || !id) throw new UserError('Attachment not found.', 'not_found');
     const res = await this.client.confluence(path`/wiki/rest/api/content/${pageId}/child/attachment/${id}/download`);
     if (res.status >= 400) throw new UserError('Confluence would not return that attachment.', 'forbidden');
     const base64 = await res.base64();
     if (base64.length > 4_700_000) throw new UserError('That attachment is over 3.5 MB. Download it and add it as a file instead.');
-    return { mediaType: res.contentType, base64 };
+    // The bytes decide, not the declared type: a sign-in or error page can arrive labelled as anything.
+    const mediaType = sniff(base64);
+    if (!mediaType) throw new UserError('Only PNG and JPEG attachments can be opened.');
+    return { mediaType, base64 };
   }
 
   /** Searches as the signed-in user, so Confluence itself leaves out pages they cannot open. */
@@ -91,27 +104,54 @@ export class ConfluenceService {
     };
   }
 
-  /** Access can be revoked after a review was stored. Drop titles and passages the reader can no longer open. */
-  async withoutRevoked(docs: DocReviewState | null): Promise<DocReviewState | null> {
-    if (!docs?.pages.length) return docs;
-    const checks = await Promise.all(
-      docs.pages.map(async (p) => {
-        try {
-          return (await this.client.confluence(path`/wiki/api/v2/pages/${p.id}`)).status < 400;
-        } catch {
-          return false;
-        }
-      }),
-    );
-    const open = new Set(docs.pages.filter((_, i) => checks[i]).map((p) => p.id));
-    if (open.size === docs.pages.length) return docs;
+  /**
+   * The pages the signed-in user can open right now. Only a successful answer counts: a refusal, an error status or
+   * a failed request all mean no, so stored content is withheld rather than shown. Nothing is remembered between
+   * calls, so revoking or restoring access shows on the very next request.
+   */
+  async openPages(ids: Iterable<string>): Promise<Set<string>> {
+    const unique = [...new Set(ids)];
+    const open = new Set<string>();
+    for (let i = 0; i < unique.length; i += CHECKS_AT_ONCE)
+      await Promise.all(
+        unique.slice(i, i + CHECKS_AT_ONCE).map(async (id) => {
+          if (await this.canOpen(id)) open.add(id);
+        }),
+      );
+    return open;
+  }
+
+  private async canOpen(id: string): Promise<boolean> {
+    if (!/^[0-9]{1,30}$/.test(id)) return false; // page ids are numeric; anything else could address another endpoint
+    try {
+      const res = await this.client.confluence(path`/wiki/api/v2/pages/${id}`);
+      return res.status >= 200 && res.status < 300;
+    } catch (e) {
+      if ((e as Error).name === 'NEEDS_AUTHENTICATION_ERR') throw e; // lets Forge ask for consent; nothing is shown meanwhile
+      return false;
+    }
+  }
+
+  /** Access can be revoked after a review was stored. Leaves out what the reader can no longer open, in this response only. */
+  static withoutRevoked(docs: DocReviewState, open: ReadonlySet<string>): DocReviewState {
+    const closed = new Set(docPages(docs).filter((id) => !open.has(id)));
+    if (!closed.size) return docs;
     return {
       ...docs,
       pages: docs.pages.filter((p) => open.has(p.id)),
       passages: docs.passages.filter((p) => open.has(p.pageId)),
       suggestions: docs.suggestions.filter((s) => open.has(s.pageId)),
       note: null,
-      withheld: docs.pages.length - open.size,
+      withheld: closed.size,
     };
+  }
+
+  /** The page's stored title, link and text, unless the reader's access could not be confirmed. Storage is not changed. */
+  static context(context: SourceContext | null, open: ReadonlySet<string>): SourceContext | null {
+    return context?.product === 'confluence' && !open.has(context.id) ? { ...context, title: WITHHELD, url: '', text: '' } : context;
+  }
+
+  static origin(origin: TaskMeta['origin'], open: ReadonlySet<string>): TaskMeta['origin'] {
+    return origin?.product === 'confluence' && !open.has(origin.key) ? { ...origin, title: WITHHELD, url: '' } : origin;
   }
 }

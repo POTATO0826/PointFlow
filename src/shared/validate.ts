@@ -13,6 +13,8 @@ export function validateAnalysis(raw: unknown, round: Pick<Round, 'markers' | 'r
   const markers = new Set([...round.markers.map((m) => m.number), ...round.referencedMarkers]);
   const badMarkers = [...a.observations.map((o) => o.marker), ...a.questions.flatMap((q) => q.markers)].filter((n) => !markers.has(n));
   if (badMarkers.length) throw new AiOutputError(`Unknown marker ${badMarkers.join(', ')}. Valid markers: ${[...markers].join(', ')}.`);
+  if (a.questions.some((q) => q.recommended !== null && q.kind !== 'preference'))
+    throw new AiOutputError('recommended is only allowed when kind is "preference".');
   if (a.questions.some((q) => q.recommended !== null && !q.options.includes(q.recommended))) throw new AiOutputError('recommended must be one of options.');
   const instructionIds = new Set(round.instructions.map((i) => i.id));
   const badIds = a.conflicts.flatMap((c) => c.instructionIds).filter((id) => !instructionIds.has(id));

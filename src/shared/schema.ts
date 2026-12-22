@@ -98,6 +98,7 @@ export const AnalysisSchema = z.object({
     .array(
       z.object({
         id: z.string().regex(/^q[0-9]{1,2}$/),
+        kind: z.enum(['fact', 'preference']).optional().describe('Use "fact" for objective details and "preference" only for subjective choices.'),
         question: z.string().min(1).max(300),
         why: z.string().min(1).max(300),
         markers: z.array(MarkerNumber),
@@ -142,10 +143,16 @@ export const AnswerSchema = z.object({
   questionId: z.string().max(8),
   status: z.enum(['answered', 'unknown', 'skipped']),
   text: z.string().max(2000),
+  question: z.string().max(300).optional(),
 });
 export type Answer = z.infer<typeof AnswerSchema>;
 
-export const ConflictDecisionSchema = z.object({ conflictId: z.string().max(8), decision: z.string().min(1).max(500) });
+export const ConflictDecisionSchema = z.object({
+  conflictId: z.string().max(8),
+  decision: z.string().min(1).max(500),
+  description: z.string().max(400).optional(),
+  instructionIds: z.array(z.string()).optional(),
+});
 export type ConflictDecision = z.infer<typeof ConflictDecisionSchema>;
 
 // ---------------------------------------------------------------- Jira

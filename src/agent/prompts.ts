@@ -9,7 +9,7 @@ Keep three things apart:
 
 Never state or suggest a technical cause. You see an interface, not the system behind it. Never invent versions, steps, or expected behaviour; leave them null, empty, or listed as unknown.
 
-Ask a question only when the answer would change the issue or the documentation, and never ask about something already answered or marked unknown or skipped. A skipped question stays unknown; it is not agreement. Ask everything at once: if the person has already answered a set of questions, ask no more. Offer short options where they help. Recommend one only for a preference; for a fact, stay neutral.
+Ask a question only when the answer would change the issue or the documentation, and never ask about something already answered or marked unknown or skipped. A skipped question stays unknown; it is not agreement. Ask everything at once: if the person has already answered a set of questions, ask no more. Offer short options where they help. Label every question with kind "fact" or "preference". Recommend an option only when kind is "preference"; for "fact", set recommended to null.
 
 If two instructions cannot both be followed, report the conflict with the choices available. Do not pick one. When the person has already decided a conflict, follow their decision and do not report it again.
 
@@ -39,7 +39,10 @@ export function analysisText(input: AnalysisInput): string {
     ...round.instructions.map((i) => `- [${i.id}] for marker ${i.markers.join(', ')}: ${i.text}`),
   ].filter(Boolean);
   const parts = [block('evidence', evidence.join('\n'))];
-  if (round.context) parts.push(block('source_context', `${round.context.product} ${round.context.key}: ${round.context.title}\n${round.context.text}`));
+  if (round.context) {
+    const head = round.context.title ? `${round.context.product} ${round.context.key}: ${round.context.title}` : `${round.context.product} ${round.context.key}`;
+    parts.push(block('source_context', round.context.text ? `${head}\n${round.context.text}` : head));
+  }
   if (input.history.length)
     parts.push(
       block(

@@ -2,7 +2,12 @@ import {
   AnswerSchema,
   ConflictDecisionSchema,
   SubmitRoundSchema,
+  type Analysis,
+  type AnalysisState,
+  type Answer,
+  type ConflictDecision,
   type ExportMode,
+  type Operation,
   type Round,
   type RoundState,
   type TaskMeta,
@@ -13,6 +18,31 @@ import { type Clock, type KV, UserError } from './ports';
 const taskKey = (a: string, t: string) => `task:${a}:${t}`;
 const roundKey = (a: string, t: string, r: string) => `round:${a}:${t}:${r}`;
 const stateKey = (a: string, t: string, r: string) => `state:${a}:${t}:${r}`;
+const createOpKey = (a: string, t: string, r: string) => `op:${a}:${t}:${r}:jira-create`;
+const runPrefix = (a: string, t: string, r: string) => `run:${a}:${t}:${r}:`;
+const runDoneKey = (a: string, t: string, r: string, attemptId: string) => `run-done:${a}:${t}:${r}:${attemptId}`;
+const responsesKey = (a: string, t: string, r: string) => `responses:${a}:${t}:${r}`;
+
+interface StoredResponses {
+  answers: Answer[];
+  decisions: ConflictDecision[];
+}
+
+export interface AttemptRecord {
+  seq: number;
+  attemptId: string;
+  startedAt: string;
+  provider: string;
+  simulated: boolean;
+}
+export interface AttemptOutcome {
+  status: 'done' | 'failed';
+  result: Analysis | null;
+  provider: string;
+  finishedAt: string;
+  error: string | null;
+  title?: string;
+}
 
 export class TaskService {
   constructor(private kv: KV, private clock: Clock) {}
@@ -25,6 +55,16 @@ export class TaskService {
   async get(accountId: string, taskId: string): Promise<TaskMeta> {
     const task = await this.kv.get<TaskMeta>(taskKey(accountId, taskId));
     if (!task) throw new UserError('Task not found.', 'not_found');
+    const first = task.rounds[0];
+    if (first) {
+      const latest = await this.latestAttempt(accountId, taskId, first.id);
+      if (latest) {
+        const done = await this.kv.get<AttemptOutcome>(runDoneKey(accountId, taskId, first.id, latest.attemptId));
+        if (done?.status === 'done' && done.title && task.title !== done.title) {
+          return { ...task, title: done.title };
+        }
+      }
+    }
     return task;
   }
 
@@ -34,10 +74,62 @@ export class TaskService {
     return round;
   }
 
+  async latestAttempt(accountId: string, taskId: string, roundId: string): Promise<AttemptRecord | null> {
+    const rows = await this.kv.list<AttemptRecord>(runPrefix(accountId, taskId, roundId));
+    if (!rows.length) return null;
+    return rows.map((r) => r.value).sort((a, b) => b.seq - a.seq)[0];
+  }
+
+  async registerAttempt(accountId: string, taskId: string, roundId: string, attempt: Omit<AttemptRecord, 'seq'>): Promise<AttemptRecord> {
+    const rows = await this.kv.list<AttemptRecord>(runPrefix(accountId, taskId, roundId));
+    let seq = rows.reduce((max, r) => Math.max(max, r.value.seq), 0) + 1;
+    while (!(await this.kv.create(`${runPrefix(accountId, taskId, roundId)}${String(seq).padStart(6, '0')}:${attempt.attemptId}`, { ...attempt, seq }))) {
+      seq += 1;
+    }
+    return { ...attempt, seq };
+  }
+
+  async recordAttemptOutcome(accountId: string, taskId: string, roundId: string, attemptId: string, outcome: AttemptOutcome): Promise<void> {
+    await this.kv.create(runDoneKey(accountId, taskId, roundId, attemptId), outcome);
+  }
+
   async state(accountId: string, taskId: string, roundId: string): Promise<RoundState> {
     const state = await this.kv.get<RoundState>(stateKey(accountId, taskId, roundId));
     if (!state) throw new UserError('Round not found.', 'not_found');
-    return state;
+    const latest = await this.latestAttempt(accountId, taskId, roundId);
+    if (!latest || state.analysis.attemptId === latest.attemptId) return state;
+    // A superseded worker's delayed write reverted stateKey; restore both newest analysis and user responses atomically (H5).
+    const [done, savedResponses] = await Promise.all([
+      this.kv.get<AttemptOutcome>(runDoneKey(accountId, taskId, roundId, latest.attemptId)),
+      this.kv.get<StoredResponses>(responsesKey(accountId, taskId, roundId)),
+    ]);
+    const recovered: AnalysisState = done
+      ? {
+          status: done.status,
+          attemptId: latest.attemptId,
+          startedAt: latest.startedAt,
+          finishedAt: done.finishedAt,
+          provider: done.provider,
+          simulated: latest.simulated,
+          result: done.result,
+          error: done.error,
+        }
+      : {
+          status: 'queued',
+          attemptId: latest.attemptId,
+          startedAt: latest.startedAt,
+          finishedAt: null,
+          provider: latest.provider,
+          simulated: latest.simulated,
+          result: state.analysis.result,
+          error: null,
+        };
+    return {
+      ...state,
+      analysis: recovered,
+      answers: savedResponses ? savedResponses.answers : state.answers,
+      decisions: savedResponses ? savedResponses.decisions : state.decisions,
+    };
   }
 
   async patchState(accountId: string, taskId: string, roundId: string, change: (s: RoundState) => RoundState): Promise<RoundState> {
@@ -66,8 +158,9 @@ export class TaskService {
     const at = this.clock.now().toISOString();
     const number = (existing?.rounds.length ?? 0) + 1;
     const round: Round = { ...input, id: roundId, taskId, number, submittedAt: at, submittedBy: accountId };
+    const attemptId = this.clock.id();
     const state: RoundState = {
-      analysis: { status: 'queued', attemptId: this.clock.id(), startedAt: at, finishedAt: null, provider: provider.name, simulated: provider.simulated, result: null, error: null },
+      analysis: { status: 'queued', attemptId, startedAt: at, finishedAt: null, provider: provider.name, simulated: provider.simulated, result: null, error: null },
       answers: [],
       decisions: [],
       jiraDraft: null,
@@ -75,6 +168,7 @@ export class TaskService {
     };
     if (!(await this.kv.create(roundKey(accountId, taskId, roundId), round)))
       return { round: await this.round(accountId, taskId, roundId), state: await this.state(accountId, taskId, roundId), isNew: false };
+    await this.registerAttempt(accountId, taskId, roundId, { attemptId, startedAt: at, provider: provider.name, simulated: provider.simulated });
     await this.kv.set(stateKey(accountId, taskId, roundId), state);
 
     const used = [...input.markers.map((m) => m.number), ...input.deletedNumbers];
@@ -124,19 +218,65 @@ export class TaskService {
 
   /** Records answers and conflict decisions. Skipped stays skipped: it is never read as agreement. */
   async respond(accountId: string, taskId: string, roundId: string, rawAnswers: unknown, rawDecisions: unknown): Promise<{ state: RoundState; rerun: boolean }> {
-    const answers = AnswerSchema.array().max(8).safeParse(rawAnswers);
-    const decisions = ConflictDecisionSchema.array().max(8).safeParse(rawDecisions);
+    const answers = AnswerSchema.array().max(24).safeParse(rawAnswers);
+    const decisions = ConflictDecisionSchema.array().max(24).safeParse(rawDecisions);
     if (!answers.success || !decisions.success) throw new UserError('Answers are not valid.');
+    if (decisions.data.some((d) => !d.decision.trim())) throw new UserError('Choose a decision for each conflict.');
     const before = await this.state(accountId, taskId, roundId);
     if (before.analysis.status !== 'done' || !before.analysis.result) throw new UserError('Wait for the analysis to finish.');
-    const questions = new Set(before.analysis.result.questions.map((q) => q.id));
-    const conflicts = new Set(before.analysis.result.conflicts.map((c) => c.id));
-    if (answers.data.some((a) => !questions.has(a.questionId)) || decisions.data.some((d) => !conflicts.has(d.conflictId)))
+
+    const validBeforeDecisions = before.decisions.filter((d) => d.decision.trim().length > 0);
+    const openQuestions = new Map(before.analysis.result.questions.map((q) => [q.id, q.question]));
+    const priorAnswers = new Map(before.answers.map((a) => [a.questionId, a]));
+    const openConflicts = new Map(before.analysis.result.conflicts.map((c) => [c.id, c]));
+    const priorDecisions = new Map(validBeforeDecisions.map((d) => [d.conflictId, d]));
+
+    if (answers.data.some((a) => !openQuestions.has(a.questionId) && !priorAnswers.has(a.questionId)))
       throw new UserError('That question is no longer open.');
+    if (decisions.data.some((d) => !openConflicts.has(d.conflictId) && !priorDecisions.has(d.conflictId)))
+      throw new UserError('That conflict is no longer open.');
     if (answers.data.some((a) => a.status === 'answered' && !a.text.trim())) throw new UserError('Write an answer, or choose Skip.');
-    // Only new information justifies another model call.
-    const rerun = decisions.data.length > 0 || answers.data.some((a) => a.status === 'answered');
-    const state = await this.patchState(accountId, taskId, roundId, (s) => ({ ...s, answers: answers.data, decisions: decisions.data }));
-    return { state, rerun };
+
+    const mergedAnswers = new Map<string, Answer>(before.answers.map((a) => [a.questionId, a]));
+    let hasNewInfo = false;
+    for (const incoming of answers.data) {
+      const prev = mergedAnswers.get(incoming.questionId);
+      const question = openQuestions.get(incoming.questionId) ?? prev?.question ?? incoming.question;
+      const normalized: Answer = question !== undefined ? { ...incoming, question } : { ...incoming };
+      if (normalized.status === 'answered' && (!prev || prev.status !== 'answered' || prev.text !== normalized.text)) {
+        hasNewInfo = true;
+      }
+      mergedAnswers.set(incoming.questionId, normalized);
+    }
+
+    const mergedDecisions = new Map<string, ConflictDecision>(validBeforeDecisions.map((d) => [d.conflictId, d]));
+    for (const incoming of decisions.data) {
+      const prev = mergedDecisions.get(incoming.conflictId);
+      const live = openConflicts.get(incoming.conflictId);
+      const choice = incoming.decision.trim();
+      const description = live?.description ?? prev?.description ?? incoming.description;
+      const instructionIds = live?.instructionIds ?? prev?.instructionIds ?? incoming.instructionIds;
+      const normalized: ConflictDecision = {
+        conflictId: incoming.conflictId,
+        decision: choice,
+        ...(description !== undefined ? { description } : {}),
+        ...(instructionIds !== undefined ? { instructionIds } : {}),
+      };
+      if (!prev || prev.decision !== choice) hasNewInfo = true;
+      mergedDecisions.set(incoming.conflictId, normalized);
+    }
+
+    const created = await this.kv.get<Operation>(createOpKey(accountId, taskId, roundId));
+    const keepDraft = created !== undefined && created.status !== 'failed';
+    const nextAnswers = [...mergedAnswers.values()];
+    const nextDecisions = [...mergedDecisions.values()];
+    await this.kv.set<StoredResponses>(responsesKey(accountId, taskId, roundId), { answers: nextAnswers, decisions: nextDecisions });
+    const state = await this.patchState(accountId, taskId, roundId, (s) => ({
+      ...s,
+      answers: nextAnswers,
+      decisions: nextDecisions,
+      jiraDraft: hasNewInfo && !keepDraft ? null : s.jiraDraft,
+    }));
+    return { state, rerun: hasNewInfo };
   }
 }
